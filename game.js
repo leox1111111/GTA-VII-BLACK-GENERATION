@@ -4111,9 +4111,9 @@ function osiedlePool() {
   return poolAdd('osiedle', () => { const kids = [0, 1].map(() => mkH(HUM.dziewczynka ? 'dziewczynka' : 'woman')); const mom = randomPairNPC(); const m0 = kids[0]; m0.prop = osiedleProps(); scene.add(m0.prop); return [...kids, mom]; }, P => {
     if (!BLOKI) { BLOKI = []; MAP.b.forEach((b, i) => { if (b[2] === 3 && b[0] / 10 > 9) BLOKI.push(i); }); }
     const pp = playerPos(); const near = BLOKI.filter(i => { const r = MAP.b[i][6]; const d = Math.hypot(r[0] / 10 - pp.x, r[1] / 10 - pp.z); return d > 50 && d < 220; }); if (!near.length) return false;
-    for (let t = 0; t < 6; t++) { const bi = pick(near), r = XY(MAP.b[bi][6]), m = r.length / 2; let best = 0, bk = 0; for (let k = 0; k < m - 1; k++) { const L = Math.hypot(r[k * 2 + 2] - r[k * 2], r[k * 2 + 3] - r[k * 2 + 1]); if (L > best) { best = L; bk = k; } }
+    for (let t = 0; t < 14; t++) { const bi = pick(near), r = XY(MAP.b[bi][6]), m = r.length / 2; let best = 0, bk = 0; for (let k = 0; k < m - 1; k++) { const L = Math.hypot(r[k * 2 + 2] - r[k * 2], r[k * 2 + 3] - r[k * 2 + 1]); if (L > best) { best = L; bk = k; } }
       const ax = r[bk * 2], az = r[bk * 2 + 1], bx = r[bk * 2 + 2], bz = r[bk * 2 + 3]; let nx = (bz - az) / best, nz = -(bx - ax) / best; const mx = (ax + bx) / 2, mz = (az + bz) / 2; if (inRing(r, mx + nx, mz + nz)) { nx = -nx; nz = -nz; }
-      const x = mx + nx * 14, z = mz + nz * 14, cn = nearestNode(CAR, x, z, 12); if (cn >= 0 || !freeSpot(x, z) || !freeSpot(x + 4, z + 4) || !freeSpot(x - 4, z - 4) || insideBuilding(x + 5, z) || insideBuilding(x - 5, z)) continue;
+      let x = 0, z = 0, ok = false; for (const dd of [12, 9, 16, 7]) { x = mx + nx * dd; z = mz + nz * dd; const cn = nearestNode(CAR, x, z, 5); if (cn < 0 && freeSpot(x, z) && !insideBuilding(x + 4, z) && !insideBuilding(x - 4, z) && !insideBuilding(x, z + 4) && !insideBuilding(x, z - 4) && !waterAt(x, z)) { ok = true; break; } } if (!ok) continue;
       P.x = x; P.z = z; const h = headingOf(nx, nz), y = terrainY(x, z), G = P.members[0].prop; G.position.set(x, y, z); G.rotation.y = h;
       const L2W = (lx, lz) => { const v = new THREE.Vector3(lx, 0, lz).applyAxisAngle(V3c(0, 1, 0), h); return [x + v.x, z + v.z]; };
       const [k1x, k1z] = L2W(3, 2), [k2x, k2z] = L2W(3, -2.75), [mx2, mz2] = L2W(0, 4.05);
