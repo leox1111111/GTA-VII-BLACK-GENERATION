@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head><link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GTA VII</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/jsm/" } }
+</script>
+</head>
+<body>
+<div id="loading"><h1>GTA VII</h1><h2 style="margin:6px 0 0;color:#fff">San Varsavia</h2><p id="loadtxt">Ładowanie...</p><button id="playbtn">▶ GRAJ</button>
+<p style="position:absolute;bottom:10px;font-size:12px;opacity:.8;pointer-events:none;margin:0 10px">Mapa: © OpenStreetMap contributors (ODbL) · Postacie: „MENS” kwong.x, „Realistic Women” Michal_K (CC BY 4.0) · Tramwaj: accessviolation (CC BY-NC-SA 4.0) · Salon: dylanheyes · Przechodnie: Veterock, Ali Şahan Yalçın, deathlessvr, Arion Digital, 1-3D.com, zhuoyi0904 (CC BY 4.0)</p></div>
+
+<div id="hud">
+  <div id="money">$0</div>
+  <div id="stars"></div>
+  <div id="mission"></div>
+  <div id="speed"></div>
+  <div id="clock"></div>
+  <div id="timer"></div>
+  <div id="hpbar" class="bar"><i></i></div>
+  <div id="stbar" class="bar"><i></i></div>
+  <div id="fuel" class="bar"><i></i></div>
+</div>
+<canvas id="minimap" width="180" height="180"></canvas>
+<div id="msg"></div>
+<div id="sub"></div>
+<div id="prompt"></div>
+<div id="talk"></div>
+<div id="fade"></div>
+<div id="hurt"></div>
+<div id="cross"></div>
+<div id="flyer"></div>
+<div id="smspop"></div>
+<div id="achpop"></div>
+<div id="mini"></div>
+<div id="phone"><div id="phonescr"></div><button id="phoneclose">✕</button></div>
+<div id="bigmap"><canvas id="bigcv"></canvas><button id="bigclose">✕</button></div>
+<div id="intro">
+  <div id="iflag"><div id="ipl1">Polską</div><div id="ipl2">Rzecząpospolitą</div><div id="ipl3">Ludową</div></div>
+  <div id="ibar-top"></div><div id="ibar-bot"></div>
+  <div id="inarr"></div>
+  <div id="ilogo"><div class="l1">GTA VII</div><div class="l2">San Varsavia</div></div>
+  <div id="itrans" style="position:fixed;inset:0;background:#000;opacity:0;z-index:33;pointer-events:none"></div><div id="iflash"></div>
+  <button id="iskip">Pomiń ▶</button>
+</div>
+<div id="hero">Reggie „Łysy” Vance</div>
+<div id="osm" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#fff;opacity:.7;z-index:10;text-shadow:1px 1px 1px #000;pointer-events:none">© OpenStreetMap contributors</div>
+<div id="help">WASD / strzałki - ruch &nbsp; Shift - sprint &nbsp; F - akcja (auto, drzwi, zakup) &nbsp; Spacja - hamulec ręczny &nbsp; T - przewiń godzinę &nbsp; R - radio (stacja) &nbsp; M - menu radia &nbsp; E - cios/strzał &nbsp; Q - broń &nbsp; H - klakson &nbsp; N - nitro &nbsp; P - telefon &nbsp; Tab - mapa &nbsp; V - kamera (1. osoba / zza pleców) &nbsp; F1 - ta pomoc &nbsp; mysz - kamera &nbsp; pad - obsługiwany</div>
+
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="btns">
+    <button id="bEnter">AKCJA</button>
+    <button id="bSprint">SPRINT</button>
+    <button id="bBrake">HAMULEC</button>
+    <button id="bPunch">CIOS</button>
+  </div>
+</div>
+
+<button id="radiobtn" title="Radio (R)">📻</button>
+<button id="phonebtn" title="Telefon (P)">📱</button>
+<button id="mapbtn" title="Mapa (Tab)">🗺️</button>
+<div id="radioname"></div>
+<div id="radiomenu">
+  <h3>📻 Radio</h3>
+  <div id="radiolist"></div>
+
+  <button id="radioclose">Zamknij</button>
+</div>
+<script>if (location.protocol === 'file:') document.getElementById('loadtxt').innerHTML = 'Gra nie działa po otwarciu pliku z dysku.<br>Uruchom <b>start.sh</b> z folderu gry (albo w terminalu: <b>python3 -m http.server 8000</b>)<br>i wejdź na <b>http://localhost:8000</b>';</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
