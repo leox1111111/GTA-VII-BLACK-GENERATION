@@ -2194,12 +2194,16 @@ const STATIONS = [
   { id: 'disco', name: 'Disco Varsavia FM', sub: 'parkiet do rana', files: ['disco-funky-house', 'disco-funky-disco', 'disco-electro-opening'] },
   { id: 'rock', name: 'Rock Praga 101', sub: 'gitary z prawego brzegu', files: ['rock-fight-for-better-future', 'rock-action-track', 'rock-funked-up'] },
   { id: 'nocna', name: 'Nocna Jazda FM', sub: 'synthwave na Wisłostradę', files: ['nocna-midnight-cruiser', 'nocna-drive'] },
+  { id: 'parodia', name: 'Radio Parodia 69.0', sub: 'twoje piosenki (tylko na tym komputerze)', files: [], local: true },
   { id: 'off', name: 'Radio wyłączone', sub: '', files: [] },
 ];
+// stacja z wlasnymi piosenkami: pliki dodaje skrypt dodaj_radio.sh do radio/parodia (nie trafiaja na GitHuba)
+fetch('radio/parodia/lista.json').then(r => r.ok ? r.json() : []).then(L => { const S = STATIONS.find(x => x.id === 'parodia'); S.files = (L || []).map(f => 'parodia/' + f); S.names = L; renderRadioMenu(); }).catch(() => { });
+const stationOn = S => S.id === 'off' || S.files.length > 0;
 const RADIO = { audio: new Audio(), st: 0, playing: null, durs: {}, nameT: 0 };
 RADIO.audio.preload = 'auto'; RADIO.audio.loop = false;
 try { const v = localStorage.getItem('gta7_radio'); if (v !== null) RADIO.st = clamp(+v, 0, STATIONS.length - 1); } catch (e) { }
-function stationTracks(S) { return S.files.map(f => ({ url: `radio/${f}.mp3`, name: f.replace(/^[a-z]+-/, '').replace(/-/g, ' ') })); }
+function stationTracks(S) { return S.files.map(f => ({ url: `radio/${encodeURI(f)}.mp3`, name: f.replace(/^parodia\//, '').replace(/^[a-z]+-/, '').replace(/[-_]/g, ' ') })); }
 // ktory utwor i ktora sekunda "leci teraz" (czas wspolny dla calej gry)
 function radioNow(S) {
   const tr = stationTracks(S); if (!tr.length) return null;
@@ -2209,7 +2213,7 @@ function radioNow(S) {
   return { ...tr[i], t };
 }
 function radioShowName() { const S = STATIONS[RADIO.st], el = $('radioname'); el.innerHTML = S.name + (S.sub ? `<small>${S.sub}</small>` : ''); el.style.opacity = 1; RADIO.nameT = 2.8; }
-function radioNext(dir = 1) { RADIO.st = (RADIO.st + dir + STATIONS.length) % STATIONS.length;
+function radioNext(dir = 1) { do { RADIO.st = (RADIO.st + dir + STATIONS.length) % STATIONS.length; } while (!stationOn(STATIONS[RADIO.st]));
   try { localStorage.setItem('gta7_radio', RADIO.st); } catch (e) { } RADIO.playing = null; radioShowName(); radioStatic(); renderRadioMenu(); }
 let radioCtx = null;
 function radioStatic() { try { radioCtx = radioCtx || new AudioContext(); const n = radioCtx.sampleRate * 0.25, b = radioCtx.createBuffer(1, n, radioCtx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 0.25 * (1 - i / n);
@@ -2235,7 +2239,7 @@ function updateRadio(dt) {
 }
 function renderRadioMenu() {
   const L = $('radiolist'); if (!L) return; L.innerHTML = '';
-  STATIONS.forEach((S, i) => { const b = document.createElement('button'); b.textContent = S.name; if (i === RADIO.st) b.className = 'on';
+  STATIONS.forEach((S, i) => { if (!stationOn(S)) return; const b = document.createElement('button'); b.textContent = S.name; if (i === RADIO.st) b.className = 'on';
     b.onclick = () => { RADIO.st = i; try { localStorage.setItem('gta7_radio', i); } catch (e) { } RADIO.playing = null; radioShowName(); renderRadioMenu(); }; L.appendChild(b); });
 }
 function openRadioMenu(open) { const m = $('radiomenu'); if (!m) return; m.style.display = open ? 'block' : 'none'; if (open) renderRadioMenu(); }
