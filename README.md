@@ -25,6 +25,12 @@ Po załadowaniu kliknij GRAJ. Intro (31 s) opowiada historię Łysego scenami wz
 - kradzież aut, policja i gwiazdki pościgu (BUSTED)
 - misje dostawy (żółty znacznik) i kasa do zbierania (zapisuje się w przeglądarce)
 
+## Intro jako film
+Intro jest nagrane do pliku intro.mp4 (1280x720, 30 kl./s). Po kliknięciu GRAJ film rusza od razu, a miasto ładuje się w tle, więc nic nie laguje. Przycisk „Pomiń” przewija, a w telefonie w grze aplikacja „Intro” odtwarza je jeszcze raz. Wersję liczoną na żywo można zobaczyć, dopisując do adresu ?rec=1.
+
+## Kukiriniarze
+Grupki nastolatków na mocnych hulajnogach elektrycznych (po jednym albo po dwóch na jednej), które pędzą chodnikami, trąbią i nagrywają TikToki. Przechodnie uskakują, a jak cię potrącą, zabierają zdrowie. Po zwaleniu kukiriniarza możesz wziąć jego hulajnogę „KuKiRun” (do 60 km/h ze sprintem).
+
 ## Widok
 Gra jest tylko z pierwszej osoby: pieszo z oczu Łysego, w aucie z fotela kierowcy (deska, kierownica, maska). Kliknij w grę, żeby sterować kamerą myszką (Esc zwalnia kursor); na telefonie przeciągnij palcem, też w górę i w dół. Przechodnie mają losowe ubrania, włosy, brody, kolor skóry i sylwetkę, więc nie wyglądają jak Łysy ani Bonita.
 

@@ -1566,6 +1566,7 @@ function randomLook(kind, tint = null) {
     hair: new THREE.Color(pick(HAIRS)), hairK: male ? (Math.random() < 0.85 ? rand(0.85, 1) : 0.5) : rand(0.7, 1), beard: male && Math.random() < 0.45 ? rand(0.5, 0.85) : 0,
     skin: new THREE.Color(sk, sk * rand(0.93, 0.98), sk * rand(0.86, 0.95)), sx: rand(0.9, 1.15), sy: male ? rand(0.93, 1.06) : rand(0.92, 1.04) };
 }
+function teenLook(hoodie) { const L = randomLook('man'); L.shirt = new THREE.Color(hoodie); L.pants = new THREE.Color(pick([0x1a2440, 0x222222, 0x3a3a46])); L.shoes = new THREE.Color(0xf0f0f0); L.hairK = 1; L.beard = 0; L.sx = 0.9; L.sy = 1; return L; }
 function applyLook(m, L) {
   m.color.set(0xffffff);
   const U = { uShirt: { value: L.shirt }, uPants: { value: L.pants }, uShoes: { value: L.shoes }, uHair: { value: L.hair }, uHairK: { value: L.hairK }, uBeard: { value: L.beard }, uSkin: { value: L.skin } };
@@ -2105,7 +2106,7 @@ function fppCamera(dt) {
   } else {
     camDragT -= dt; const p = player.obj.position, H = 1.66;
     const bob = (player.cur === 'Walk' ? 0.035 : player.cur === 'Run' ? 0.06 : 0) * Math.sin(simT * (player.cur === 'Run' ? 13 : 8.5));
-    eye.set(p.x, p.y + H + bob + (PLAYER_RIDE ? (PLAYER_RIDE.r.type === 'hul' ? 0.17 : -0.05) : 0), p.z); const f = fwd(camYaw); eye.x += f.x * 0.12; eye.z += f.z * 0.12;
+    eye.set(p.x, p.y + H + bob + (PLAYER_RIDE ? (PLAYER_RIDE.r.type === 'hul' ? 0.17 : PLAYER_RIDE.r.type === 'kuki' ? 0.35 : -0.05) : 0), p.z); const f = fwd(camYaw); eye.x += f.x * 0.12; eye.z += f.z * 0.12;
     if (!PLAYER_RIDE && !inside) player.heading = camYaw;
   }
   restoreCars(c);
@@ -3306,6 +3307,19 @@ const CUTS = [0, 2.0, 5.7, 8.33, 15.93, 17.73, 19.77, 21.17, 23.2, BOOM, INTRO_E
 // narracja (wlasnymi slowami, w tych samych momentach co napisy w nagraniu)
 const NARR = [];   // intro bez napisow (sama muzyka i obraz)
 let INTRO = null;
+// ---- intro jako nagrany film (intro.mp4): rusza od razu po kliknieciu GRAJ, a miasto laduje sie w tle ----
+const REC = /[?&]rec/.test(location.search);
+let WORLD_READY = false, VIDEO_STARTED = false, POWITANIE_GO = null, videoDoneRes;
+const VIDEO_DONE = new Promise(r => videoDoneRes = r);
+function playIntroVideo(again = false) {
+  const v = $('ivideo'), box = $('ivbox'); if (!v) { videoDoneRes(); return; }
+  VIDEO_STARTED = true; box.style.display = 'block'; v.currentTime = 0; v.muted = false; v.volume = 1;
+  const fin = () => { v.pause(); box.style.display = 'none'; if (again) return; if (WORLD_READY) videoDoneRes(); else { $('loadtxt').textContent = 'Kończę ładowanie miasta...'; $('playbtn').style.display = 'none'; const iv = setInterval(() => { if (WORLD_READY) { clearInterval(iv); videoDoneRes(); } }, 200); } };
+  v.onended = fin; v.onerror = () => { box.style.display = 'none'; if (!again) videoDoneRes(); };
+  $('ivskip').onclick = $('ivskip').ontouchstart = e => { e.preventDefault(); fin(); };
+  v.play().catch(() => { v.muted = true; v.play().catch(fin); });
+}
+if (!REC) { const b0 = document.getElementById('playbtn'); if (b0) { b0.style.display = 'block'; b0.textContent = '▶ GRAJ'; const go = e => { e.preventDefault(); if (VIDEO_STARTED) return; b0.style.display = 'none'; playIntroVideo(); }; b0.addEventListener('click', go); b0.addEventListener('touchstart', go, { passive: false }); } }
 const introAudio = new Audio('audio/intro.m4a'); introAudio.preload = 'auto';
 const ease = t => t * t * (3 - 2 * t);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -3528,10 +3542,10 @@ function prepIntro() {
   I.tram = findTram(30, 700, 120);
   if (I.tram) {
     if (tramTemplate) { I.tramObj = tramTemplate.clone(); scene.add(I.tramObj); I.props.push([I.tramObj, scene]); } else I.tramObj = buildTrain(0xd01c1c, 0xb01414, 3, 10, 0xe8e8e8);
-    I.rider1 = actor(scene, 'man', 0x2a2a2e); I.rider2 = actor(scene, 'man', 0xa8aaae);
+    I.rider1 = actor(scene, 'man', null, 0.9, { look: teenLook(0x1a1a1e) }); I.rider2 = actor(scene, 'man', null, 0.88, { look: teenLook(0xd83a2a) }); { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.08, 14), std({ color: 0xf2f2f2, roughness: 0.6 })); cap.position.set(0, 1.74, 0); I.rider2.model.add(cap); const v = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.015, 0.11), std({ color: 0xf2f2f2 })); v.position.set(0, 1.71, 0.12); I.rider2.model.add(v); }
     if (I.rider1.rig) { const a = I.rider1.actions.Idle; a.time = a.getClip().duration * 0.4; a.paused = true; }
-    I.sc1 = buildScooter(scene); I.sc2 = buildScooter(scene);
-    I.walkers = [actor(scene, 'woman', 0xd8dce8), actor(scene, 'man', 0xc8d8c8), actor(scene, 'woman', 0xecd8d8)]; for (const w of I.walkers.slice(1)) { if (w.rig) playAnim(w, 'Walk', 0); else w.cur = 'Walk'; }
+    { const kk = col => { const k = kukiMesh(col); scene.add(k.g); INTRO.props.push([k.g, scene]); return k.g; }; I.sc1 = kk(0xf07a10); I.sc2 = kk(0x30c060); }
+    I.walkers = [actor(scene, 'woman', null, 1, { look: randomLook('woman') }), actor(scene, 'man', null, 1, { look: randomLook('man') }), actor(scene, 'woman', null, 1, { look: randomLook('woman') })]; for (const w of I.walkers.slice(1)) { if (w.rig) playAnim(w, 'Walk', 0); else w.cur = 'Walk'; }
     const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), std({ color: 0x111114, roughness: 0.3, metalness: 0.2 }));
     helmet.position.set(0, 1.71, 0.0); helmet.scale.set(1, 1.05, 1.2); I.rider1.model.add(helmet);
     // wiata przystankowa
@@ -3585,24 +3599,72 @@ function prepIntro() {
     const smokeT = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(70,66,62,0.9)'); gr.addColorStop(0.6, 'rgba(50,48,46,0.5)'); gr.addColorStop(1, 'rgba(40,40,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     I.smoke = []; for (let i = 0; i < 26; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeT, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; scene.add(sp); I.props.push([sp, scene]); I.smoke.push({ sp, v: V3(rand(-1, 1), rand(1.5, 3.5), rand(-1, 1)), s: rand(5, 9), d: rand(0, 0.5) }); }
   }
-  // ---- mieszkanie (sceny 5, 6): gotowy model salonu z sieci ----
-  if (salonTemplate) {
-    const S2 = new THREE.Scene(); I.flat = S2; I.salonOn = true;
-    const room = salonTemplate.clone(); room.position.y = 0.2; S2.add(room);
-    room.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true; if (/Sofa/i.test(o.name)) { o.material = o.material.clone(); o.material.color = new THREE.Color(0x6a3a22); } } });
-    S2.add(new THREE.HemisphereLight(0xfff2e0, 0x504538, 1.1));
-    const key = new THREE.DirectionalLight(0xffc890, 1.6); key.position.set(-3, 4, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); S2.add(key);
-    for (const [x, z] of [[-1.8, -1.9], [1.5, 0.5]]) { const pl = new THREE.PointLight(0xffd8a8, 9, 10, 2); pl.position.set(x, 2.3, z); S2.add(pl); }
-    I.lezy = actor(S2, 'reggie'); I.lezy.root.position.set(0.55, 0.62, 1.7); I.lezy.root.rotation.set(Math.PI / 2, -Math.PI / 2, 0.3);
-    I.tata = actor(S2, 'man', 0xd8d0c8); I.mama = actor(S2, 'woman', 0xc8c0d8, 0.96, { grey: true }); I.bonita = actor(S2, 'bonita');
-    I.tata.root.position.set(1.4, 0, -0.9); I.mama.root.position.set(2.2, 0, -1.15); I.bonita.root.position.set(3.0, 0, -0.95);
-    for (const a of [I.tata, I.bonita, I.mama]) a.root.rotation.y = Math.PI;
-  } else {
-    const flat = buildInterior('flat', 7); I.flat = flat.scene; if (flat.cashMesh) flat.cashMesh.visible = false;
-    I.lezy = actor(I.flat, 'reggie'); I.lezy.root.position.set(-8.1, 0.72, -1.65); I.lezy.root.rotation.set(Math.PI / 2, Math.PI, 0.35);
-    I.tata = actor(I.flat, 'man', 0xd8d0c8); I.bonita = actor(I.flat, 'bonita'); I.mama = actor(I.flat, 'woman', 0xc8c0d8, 0.96, { grey: true });
-    I.tata.root.position.set(-6.4, 0, -4.1); I.mama.root.position.set(-5.5, 0, -4.3); I.bonita.root.position.set(-4.6, 0, -4.0);
-    for (const a of [I.tata, I.bonita, I.mama]) a.root.rotation.y = Math.PI;
+  // ---- mieszkanie (sceny 5, 6): typowe polskie M3 w stylu „Swiata wedlug Kiepskich” ----
+  { const S2 = new THREE.Scene(); I.flat = S2; I.salonOn = true; const X = intTextures();
+    const M = o => std({ roughness: 0.85, ...o }), add2 = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; S2.add(o); return o; };
+    const tx = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(rx, ry); c.wrapS = c.wrapT = THREE.RepeatWrapping; return c; };
+    const paper = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c89a5a'; g.fillRect(0, 0, w, h); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const cx = x * 64 + (y % 2) * 32 + 16, cy = y * 64 + 32; g.fillStyle = '#8a4a1e'; for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(cx + Math.cos(k) * 9, cy + Math.sin(k) * 9, 8, 4, k, 0, 7); g.fill(); } g.fillStyle = '#e8c070'; g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill(); g.strokeStyle = '#6a3a14'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy + 12); g.quadraticCurveTo(cx + 10, cy + 25, cx, cy + 32); g.stroke(); } });
+    const wallM = M({ map: tx(paper, 4, 2) });
+    add2(new THREE.PlaneGeometry(6, 5).rotateX(-Math.PI / 2), M({ map: tx(X.parquet, 4, 3) }), 0, 0, 0);
+    add2(new THREE.PlaneGeometry(6, 5).rotateX(Math.PI / 2), M({ color: 0xece4d4 }), 0, 2.6, 0);
+    add2(new THREE.PlaneGeometry(6, 2.6), wallM, 0, 1.3, 2.5, Math.PI); add2(new THREE.PlaneGeometry(5, 2.6), wallM, -3, 1.3, 0, Math.PI / 2); add2(new THREE.PlaneGeometry(5, 2.6), wallM, 3, 1.3, 0, -Math.PI / 2);
+    // tylna sciana z przejsciem do kuchni (po prawej)
+    add2(new THREE.PlaneGeometry(4.6, 2.6), wallM, -0.7, 1.3, -2.5); add2(new THREE.PlaneGeometry(0.4, 2.6), wallM, 2.8, 1.3, -2.5); add2(new THREE.PlaneGeometry(1.0, 0.5), wallM, 2.1, 2.35, -2.5);
+    // kuchnia: kafelki, kuchenka z garnkiem, szafki
+    const tiles = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#e8e8dc'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a8b8a8'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, h); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke(); } g.fillStyle = '#5a8a6a'; for (let i = 0; i < 4; i++) g.fillRect(i * 32 + 12, 12 + (i % 2) * 64, 8, 8); });
+    add2(new THREE.PlaneGeometry(3, 2.6), M({ map: tx(tiles, 6, 5) }), 2.1, 1.3, -4.4); add2(new THREE.PlaneGeometry(3, 2).rotateX(-Math.PI / 2), M({ color: 0x9a7a5a }), 2.1, 0.001, -3.5);
+    add2(new THREE.BoxGeometry(0.6, 0.85, 0.6), M({ color: 0xe8e8e0, roughness: 0.4 }), 2.1, 0.43, -4.05); add2(new THREE.BoxGeometry(0.62, 0.02, 0.62), M({ color: 0x222222 }), 2.1, 0.87, -4.05);
+    I.pot = add2(new THREE.CylinderGeometry(0.15, 0.14, 0.2, 16), M({ color: 0xc8c8d0, metalness: 0.6, roughness: 0.3 }), 2.0, 0.98, -4.0);
+    add2(new THREE.BoxGeometry(1.0, 0.85, 0.55), M({ map: tx(X.wood, 1, 1) }), 1.1, 0.43, -4.1); add2(new THREE.BoxGeometry(1.0, 0.7, 0.35), M({ map: tx(X.wood, 1, 1) }), 1.1, 1.9, -4.25);
+    I.steam = add2(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false }), 2.0, 1.25, -4.0);
+    // meblosciankla z krysztalami i ksiazkami
+    const wood = M({ map: tx(X.wood, 2, 1), roughness: 0.5 });
+    add2(new THREE.BoxGeometry(3.6, 2.2, 0.5), wood, -0.9, 1.1, -2.25);
+    for (let k = 0; k < 3; k++) { const gl = add2(new THREE.PlaneGeometry(0.95, 0.75), std({ color: 0x9ab0c0, metalness: 0.7, roughness: 0.08, transparent: true, opacity: 0.45 }), -2.1 + k * 1.2, 1.55, -1.99); for (let j = 0; j < 4; j++) add2(new THREE.CylinderGeometry(0.04, 0.03, 0.12, 8), std({ color: 0xeaf4ff, transparent: true, opacity: 0.55, roughness: 0.05 }), -2.4 + k * 1.2 + j * 0.2, 1.3, -2.12); }
+    for (let j = 0; j < 14; j++) add2(new THREE.BoxGeometry(0.05, 0.24, 0.17), M({ color: pick([0x8a1a1a, 0x1a3a6a, 0x2a5a2a, 0xc8a040, 0x5a3a1a]) }), -2.55 + j * 0.06, 0.6, -2.08);
+    // telewizor kineskopowy na szafce (prawa sciana)
+    add2(new THREE.BoxGeometry(0.55, 0.5, 1.1), M({ map: tx(X.wood, 1, 1) }), 2.65, 0.25, 0.3);
+    add2(new THREE.BoxGeometry(0.55, 0.55, 0.7), M({ color: 0x2a2a2c, roughness: 0.4 }), 2.62, 0.78, 0.3);
+    I.tvScreen = add2(new THREE.PlaneGeometry(0.55, 0.42), std({ color: 0x111111, emissive: 0x6080c0, emissiveIntensity: 1.4 }), 2.34, 0.8, 0.3, -Math.PI / 2);
+    add2(new THREE.CylinderGeometry(0.005, 0.005, 0.5, 4), M({ color: 0x888888 }), 2.62, 1.25, 0.2).rotation.z = 0.5;
+    // wersalka, dywan na scianie, lawa z piwem, fotel
+    const fab = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#8a4a1a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a8682a'; g.lineWidth = 3; for (let i = -h; i < w; i += 12) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); } });
+    const fabM = M({ map: tx(fab, 3, 1) });
+    add2(new THREE.BoxGeometry(0.95, 0.42, 2.2), fabM, -2.5, 0.21, 0.2); add2(new THREE.BoxGeometry(0.25, 0.55, 2.2), fabM, -2.88, 0.65, 0.2);
+    for (const z of [-0.6, 1.0]) add2(new THREE.BoxGeometry(0.75, 0.25, 0.2), fabM, -2.5, 0.55, z * 1.05);
+    add2(new THREE.PlaneGeometry(2.4, 1.6), M({ map: X.carpet }), -2.99, 1.55, 0.2, Math.PI / 2);
+    add2(new THREE.PlaneGeometry(2.6, 1.9).rotateX(-Math.PI / 2), M({ map: X.carpet }), -0.6, 0.01, 0.2);
+    add2(new THREE.BoxGeometry(1.1, 0.42, 0.6), M({ map: tx(X.wood, 1, 1), roughness: 0.4 }), -1.3, 0.21, 0.2);
+    for (const [bx, bz] of [[-1.55, 0.05], [-1.4, 0.32], [-1.1, 0.1]]) { add2(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 10), std({ color: 0x5a2a0a, roughness: 0.15, transparent: true, opacity: 0.85 }), bx, 0.52, bz); add2(new THREE.CylinderGeometry(0.012, 0.03, 0.06, 8), std({ color: 0x5a2a0a, roughness: 0.15 }), bx, 0.65, bz); }
+    add2(new THREE.BoxGeometry(0.4, 0.01, 0.3), M({ color: 0xe8e4d8 }), -1.0, 0.425, 0.35).rotation.y = 0.3;
+    add2(new THREE.CylinderGeometry(0.08, 0.06, 0.03, 12), std({ color: 0x9ab0b8, metalness: 0.4, roughness: 0.2 }), -1.7, 0.43, 0.4);
+    const fot = M({ color: 0x6a3a1a }); add2(new THREE.BoxGeometry(0.8, 0.42, 0.75), fot, 0.6, 0.21, -1.4); add2(new THREE.BoxGeometry(0.8, 0.55, 0.15), fot, 0.6, 0.65, -1.72); for (const sx of [-1, 1]) add2(new THREE.BoxGeometry(0.12, 0.25, 0.75), fot, 0.6 + sx * 0.4, 0.55, -1.4);
+    // okno z firanka i zaslonami, kaloryfer, kwiatek
+    add2(new THREE.PlaneGeometry(1.4, 1.3), new THREE.MeshBasicMaterial({ color: 0x0c1428 }), 0.9, 1.5, 2.49, Math.PI);
+    add2(new THREE.PlaneGeometry(1.5, 1.5), std({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 1 }), 0.9, 1.45, 2.44, Math.PI);
+    for (const sx of [-1, 1]) add2(new THREE.BoxGeometry(0.5, 2.0, 0.06), M({ color: 0xc86a1a }), 0.9 + sx * 0.95, 1.4, 2.4);
+    for (let k = 0; k < 9; k++) add2(new THREE.BoxGeometry(0.06, 0.5, 0.08), M({ color: 0xe8e8e0, roughness: 0.4 }), 0.5 + k * 0.1, 0.45, 2.4);
+    add2(new THREE.CylinderGeometry(0.12, 0.09, 0.2, 10), M({ color: 0xb05a30 }), 1.6, 0.8, 2.38); add2(new THREE.SphereGeometry(0.22, 8, 6), M({ color: 0x2a6a2a }), 1.6, 1.05, 2.38);
+    // zegar i kalendarz, plafon
+    add2(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 20), M({ color: 0xe8e0c8 }), 0.4, 2.0, 2.47).rotation.x = Math.PI / 2;
+    add2(new THREE.SphereGeometry(0.28, 14, 8, 0, 6.29, 0, 1.4), std({ color: 0xfff0d0, emissive: 0xffd890, emissiveIntensity: 1.2, transparent: true, opacity: 0.9 }), 0, 2.45, 0).rotation.x = Math.PI;
+    S2.add(new THREE.HemisphereLight(0xfff0d8, 0x5a4030, 0.9));
+    const lamp = new THREE.PointLight(0xffd8a0, 14, 9, 1.6); lamp.position.set(0, 2.2, 0); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); S2.add(lamp);
+    const kl = new THREE.PointLight(0xfff0e0, 6, 5, 2); kl.position.set(2.1, 2.2, -3.6); S2.add(kl);
+    I.tvLight = new THREE.PointLight(0x7090ff, 4, 5, 2); I.tvLight.position.set(2.1, 0.9, 0.3); S2.add(I.tvLight);
+    // Lysy na wersalce (scena 5)
+    I.lezy = actor(S2, 'reggie'); I.lezy.root.position.set(-2.4, 0.62, 1.15); I.lezy.root.rotation.set(Math.PI / 2, Math.PI, 0.3);
+    // rodzina: tata w podkoszulku z piwem przed TV, mama gotuje w kuchni, Bonita w fotelu z telefonem
+    const dad = randomLook('man'); Object.assign(dad, { shirt: new THREE.Color(0xf2f0ea), pants: new THREE.Color(0x3a3a46), hair: new THREE.Color(0x5a4a3a), hairK: 0.9, beard: 0.6, sx: 1.25, sy: 0.96 });
+    const mom = randomLook('woman'); Object.assign(mom, { shirt: new THREE.Color(0x3a6aa8), pants: new THREE.Color(0x6a2a4a), hair: new THREE.Color(0x8a3a1a), hairK: 0.95, sx: 1.08 });
+    I.tata = actor(S2, 'man', null, 1, { look: dad }); I.mama = actor(S2, HUM.sukienka ? 'sukienka' : 'woman', null, 0.97, { look: mom }); I.bonita = actor(S2, 'bonita');
+    I.tata.root.position.set(-2.35, 0, 0.0); I.tata.root.rotation.y = -Math.PI / 2;
+    I.mama.root.position.set(2.05, 0, -3.55); I.mama.root.rotation.y = 0;
+    I.bonita.root.position.set(0.6, 0, -1.35); I.bonita.root.rotation.y = Math.PI - 0.35;
+    const beer = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 10), std({ color: 0x5a2a0a, roughness: 0.15 })); addProp(I.tata, 'handR', beer, 0, -0.1, -0.03);
+    const ladle = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.35), std({ color: 0xc8c8d0, metalness: 0.6 })); addProp(I.mama, 'handR', ladle, 0, -0.1, -0.1);
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.55), std({ color: 0xe8e0c0, side: THREE.DoubleSide })); addProp(I.mama, 'chest', apron, 0, -0.25, -0.14);
+    I.phone = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.012, 0.15), std({ color: 0x111111, emissive: 0x80b0ff, emissiveIntensity: 1.6 })); addProp(I.bonita, 'handR', I.phone, 0, -0.08, -0.04);
   }
 }
 function startIntro(manual = false) {
@@ -3687,7 +3749,7 @@ function updateIntro(dt) {
       const d = (t - t0) * v; if (Math.abs(d) > 30) { sc.visible = false; continue; }
       const x = C.x - pxn * lat + T.dx * d, z = C.z - pzn * lat + T.dz * d;
       sc.visible = true; sc.position.set(x, T.y, z); sc.rotation.y = headingOf(T.dx, T.dz);
-      place(r, x, T.y + 0.15, z, x + T.dx, z + T.dz); r.root.rotation.z = (r === I.rider1 ? 1 : -1) * 0.05;
+      place(r, x, T.y + 0.36, z, x + T.dx, z + T.dz); r.root.rotation.z = (r === I.rider1 ? 1 : -1) * 0.05;
       const ride = { armR: [0.95, 0, 0.15 + (Math.abs(d) < 2 ? 0.9 : 0)], armL: [0.95, 0, 0.15], elR: [0.5, 0, 0], elL: [0.5, 0, 0], spine: [0.12, 0, 0], head: [-0.1, Math.abs(d) < 3 ? -0.5 : 0, 0], knR: 0.15, knL: 0.15, legR: [0.05, 0, 0], legL: [-0.1, 0, 0] };
       if (d > 2.5) { const b = Math.sin(t * (r === I.rider1 ? 12 : 10));                         // koles w kasku tanczy na hulajnodze
         Object.assign(ride, { armL: [0.4, 0, 2.3 + 0.4 * b], elL: [0, 0, 0.8 + 0.5 * b], hips: [0, 0.3 * b, 0], spine: [0.05, -0.25 * b, 0.1 * b], head: [0.15 * Math.abs(b), 0.4 * b, 0], knR: 0.3 + 0.2 * Math.abs(b), knL: 0.3 + 0.2 * Math.abs(b), hipY: -0.06 * Math.abs(b) }); }
@@ -3700,18 +3762,25 @@ function updateIntro(dt) {
     pose(I.lysy, { ...lookAround(t), armR: [0, 0, 0.35 + 0.1 * Math.sin(t * 3)], armL: [0, 0, 0.35 - 0.1 * Math.sin(t * 3)], elR: [0.3, 0, 0], elL: [0.3, 0, 0] });
     const cd = 3.4 - 0.5 * u; cam.set(B.mx + B.nx * (1.1 + cd) + B.ex * 0.9, B.y + 3.13 + 1.5, B.mz + B.nz * (1.1 + cd) + B.ez * 0.9); look.set(B.mx + B.nx * 1.1 + B.ex * 0.7, B.y + 3.13 + 1.55, B.mz + B.nz * 1.1 + B.ez * 0.7);
   } else if (k === 5) {                              // wykrecony na brazowej kanapie, nogi do gory, ziewa
-    introScene = I.flat; I.lezy.root.visible = true; if (!I.salonOn) I.lezy.root.rotation.set(Math.PI / 2, Math.PI, 0.35); else I.lezy.root.rotation.set(Math.PI / 2, -Math.PI / 2, 0.3);
+    introScene = I.flat; I.lezy.root.visible = true; I.lezy.root.rotation.set(Math.PI / 2, Math.PI, 0.3); for (const a of [I.tata, I.bonita, I.mama]) a.root.visible = false;
     const yawn = clamp((t - 18.3) / 0.4, 0, 1) * clamp((19.5 - t) / 0.3, 0, 1);
     pose(I.lezy, { legR: [1.35, 0, 0.15], legL: [1.55, 0, 0.3], knR: 0.35, knL: 0.95, armL: [0.55, 0, -0.2], elL: [1.3, 0, 0], armR: [0.35 + 0.85 * yawn, 0, -0.2 * yawn], elR: [0.4 + 1.5 * yawn, 0, 0], head: [-0.3 * yawn, 0.3, 0], spine: [0, 0.25, 0] });
-    if (I.salonOn) { cam.set(-0.2 + 0.1 * u, 1.25, -0.2 + 0.4 * u); look.set(-0.3, 0.75, 1.75); } else { cam.set(-6.3 + 0.45 * u, 1.15, -1.0 - 0.2 * u); look.set(-8.2, 0.8, -2.5); }
+    cam.set(-0.4 + 0.15 * u, 1.45, -0.9 + 0.3 * u); look.set(-2.4, 0.7, 0.9); I.tvLight.intensity = 3 + 2 * Math.abs(Math.sin(t * 7) * Math.sin(t * 2.3));
   } else if (k === 6) {                              // pokoj: tata z brzuchem, Bonita, Reggie
     introScene = I.flat; for (const a of [I.tata, I.bonita, I.mama]) a.root.visible = true;
     const tk = Math.sin(t * 6.5), tk2 = Math.sin(t * 3.1);
-    pose(I.tata, { ...lookAround(t * 1.3 + 4), armR: [0.45 + 0.25 * tk, 0, -0.05], elR: [1.1 + 0.35 * tk2, 0, 0], armL: [0.15, 0, -0.05], elL: [0.5, 0, 0], head: [0.08 * tk, 0.35 * Math.sin(t * 0.9), 0], spine: [-0.08, 0.1 * tk2, 0] });
-    pose(I.mama, { ...lookAround(t * 0.9 + 1), head: [0.1, -0.35 + 0.1 * Math.sin(t * 2), 0.05] });
-    pose(I.bonita, { ...lookAround(t * 1.1 + 7), head: [0.05, -0.5 + 0.15 * Math.sin(t * 1.7), -0.05] });
-    I.bonita.root.rotation.y = Math.PI - 0.3; I.mama.root.rotation.y = Math.PI + 0.2;
-    if (I.salonOn) { cam.set(2.2, 1.45, 1.75 - 0.5 * u); look.set(2.2, 1.3, -1.0); } else { cam.set(-5.5, 1.45, -1.3 - 0.5 * u); look.set(-5.5, 1.35, -4.2); }
+    I.lezy.root.visible = false;
+    const sip = clamp(Math.sin(t * 1.6) * 1.6 - 0.4, 0, 1), laugh = Math.max(0, Math.sin(t * 2.2)) * Math.abs(Math.sin(t * 14)), st = Math.sin(t * 5);
+    // tata pol-lezy na wersalce, nogi na lawie, popija piwo i drapie sie po brzuchu
+    pose(I.tata, { ...POSES.sit(I.tata.human, 0.42), spine: [-0.45 - 0.08 * laugh, 0, 0], chest: [-0.1, 0, 0], head: [0.35 - 0.6 * sip, 0.15, 0], legR: [1.35, 0, 0.12], legL: [1.3, 0, 0.18], knR: 0.25, knL: 0.35, armR: [0.6 + 1.2 * sip, 0, 0.25], elR: [1.3 + 0.9 * sip, 0, 0], armL: [0.25, 0, 0.15], elL: [1.4 + 0.25 * Math.sin(t * 9), 0, 0] });
+    // mama w kuchni miesza w garnku i odwraca glowe, jakby krzyczala do pokoju
+    pose(I.mama, { armR: [0.95, 0, 0.15 + 0.12 * st], elR: [0.9 + 0.15 * Math.cos(t * 5), 0, 0], armL: [0.4, 0, 0.25], elL: [1.6, 0, 0], spine: [0.15, 0, 0], head: [0.25, Math.sin(t * 0.8) > 0.3 ? 1.1 : 0.1, 0], chest: [0, 0.1 * st, 0] });
+    // Bonita w fotelu, noga na noge, scrolluje telefon i sie smieje
+    pose(I.bonita, { ...POSES.sit(I.bonita.human, 0.43), legR: [1.65, 0, -0.25], knR: 1.0, armR: [0.75, 0, 0.1], elR: [1.5, 0, 0], armL: [0.6, 0, 0.1], elL: [1.3, 0, 0], head: [0.55 - 0.15 * laugh, 0.08 * Math.sin(t * 3), 0], spine: [0.12, 0, 0] });
+    I.tata.root.position.y = 0; I.bonita.root.position.y = 0;
+    I.tvLight.intensity = 3 + 2 * Math.abs(Math.sin(t * 7) * Math.sin(t * 2.3)); I.tvScreen.material.emissiveIntensity = 1 + 0.8 * Math.abs(Math.sin(t * 6)); I.phone.material.emissiveIntensity = 1.2 + 0.4 * Math.sin(t * 5);
+    I.steam.position.y = 1.2 + ((t * 0.4) % 0.4); I.steam.material.opacity = 0.3 - ((t * 0.4) % 0.4) * 0.6;
+    cam.set(1.4 - 0.5 * u, 1.45, 2.1 - 0.2 * u); look.set(-0.6, 0.85, -1.4);
   } else if (k === 7) {                              // dzien, Zabka, Reggie macha do dziadka
     const L = at(2.4, -1.0, 0), D2 = at(2.6, 1.3, 0);
     place(I.lysy, L.x, L.y, L.z, D2.x, D2.z); place(I.dziadek, D2.x, D2.y, D2.z, L.x, L.z);
@@ -4091,6 +4160,58 @@ function benchPool(kind, mk, n = 1) {
     if (kind === 'sitter' && d < 4 && !player.car) say('Na ławce', pick(['Siadaj, miejsca starczy.', 'Ale dzisiaj zimno, co?', 'Czekam na autobus od pół godziny.', 'Gołębie mi znowu kanapkę zjadły.']), 25);
   }, 210);
 }
+// kukiriniarze: nastolatki na mocnych hulajnogach elektrycznych (po 1-2 na jednej), pedza chodnikami i nagrywaja TikToki
+function kukiMesh(col = pick([0xf07a10, 0x30c060, 0xd82a2a, 0x2a8ad8])) {
+  const g = new THREE.Group(), blk = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.5, metalness: 0.4 }), acc = new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.3 }), tire = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.9 });
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 1.05), blk); deck.position.y = 0.3; g.add(deck);
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.03, 1.0), acc); strip.position.y = 0.27; g.add(strip);
+  const wheels = []; for (const z of [-0.58, 0.58]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.11, 18), tire); w.rotation.z = Math.PI / 2; w.position.set(0, 0.2, z); g.add(w); wheels.push(w); const fork = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.32, 0.06), acc); fork.position.set(0, 0.34, z * 0.93); fork.rotation.x = z < 0 ? 0.35 : -0.35; g.add(fork); }
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.0, 8), blk); stem.position.set(0, 0.85, -0.56); stem.rotation.x = -0.18; g.add(stem);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.035, 0.035), blk); bar.position.set(0, 1.33, -0.64); g.add(bar);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.05), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4d0, emissiveIntensity: 2 })); lamp.position.set(0, 1.18, -0.7); g.add(lamp);
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 1.02), new THREE.MeshBasicMaterial({ color: col })); led.position.y = 0.24; g.add(led);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return { g, wheels };
+}
+const KUKI_LINES = ['Gang KuKiRuna, z drogi!', 'Szo za piździk, nagrywaj!', 'Sześćdziesiąt na liczniku, byku!', 'Ej łysy, z drogi, bo cię rozjadę!', 'Patrz, jak driftuję!', 'Mama myśli, że jestem na korkach z matmy.', 'To nie hulajnoga, to styl życia.'];
+function kukiPool() {
+  return poolAdd('kukirin', () => { const n = Math.random() < 0.5 ? 2 : 3, ms = []; for (let i = 0; i < n; i++) { const m = mkH('man', null, { look: teenLook(pick([0x1a1a1e, 0xd83a2a, 0x2a6ad8, 0x30a040, 0xe8e8e8, 0x6a2a8a])) }); m.root.scale.setScalar(rand(0.86, 0.92)); m.name = 'Kukiriniarz'; if (Math.random() < 0.5) hat(m, pick([0xf2f2f2, 0x111111, 0xd82a2a])); m.dmg = 5; ms.push(m); } ms[0].prop = new THREE.Group(); scene.add(ms[0].prop); ms[0].kuki = []; for (let i = 0; i < n - 1; i++) { const k = kukiMesh(); ms[0].prop.add(k.g); ms[0].kuki.push(k); } return ms; }, P => {
+    const pp = playerPos(), e = randomEdgeNear(PED.walkEdges, pp.x, pp.z, 60, 150); if (!e) return false;
+    P.node = e[0]; P.next = e[1]; P.t = 0; P.v = rand(10, 14); P.lineT = 0; P.fall = 0;
+    const m0 = P.members[0]; P.units = m0.kuki.map((k, i) => ({ k, riders: i === 0 && P.members.length === 3 ? [P.members[0], P.members[1]] : [P.members[P.members.length === 3 ? 2 : i]], lag: i * 4, x: 0, z: 0, h: 0, down: 0 }));
+    if (P.members.length === 2) P.units[0].riders = [P.members[0], P.members[1]];
+    P.trail = []; P.x = NX[e[0]]; P.z = NZ[e[0]];
+    P.members.forEach((m, i) => { m.panicky = false; m.onHit = () => { const U = P.units.find(u => u.riders.includes(m)); if (U) U.down = 4; say('Kukiriniarz', pick(['Ała! Moja KuKiRuna!', 'Nagrałem cię, łysy, będziesz na TikToku!', 'Powiem starszemu!'])); }; });
+  }, (P, dt) => {
+    const pp = playerPos(), allDown = P.units.every(u => u.down > 0);
+    if (!allDown) {
+      // jazda po grafie chodnikow (losowo na skrzyzowaniach), szybko
+      const ax = NX[P.node], az = NZ[P.node], bx = NX[P.next], bz = NZ[P.next], L = Math.hypot(bx - ax, bz - az) || 0.1;
+      P.t += P.v * dt / L;
+      if (P.t >= 1) { P.t = 0; const nb = (PED.adj[P.next] || []).filter(o => o.to !== P.node); const prev = P.node; P.node = P.next; P.next = nb.length ? pick(nb).to : prev; }
+      const f = clamp(P.t, 0, 1), x = ax + (bx - ax) * f, z = az + (bz - az) * f; P.x = x; P.z = z;
+      P.trail.unshift([x, z, headingOf(bx - ax, bz - az)]); if (P.trail.length > 120) P.trail.pop();
+    }
+    const y0 = surfaceY(P.x, P.z);
+    P.units.forEach((U, ui) => {
+      const k = Math.min(P.trail.length - 1, Math.round(U.lag / Math.max(1, P.v * dt))), q = P.trail[Math.max(0, k)] || [P.x, P.z, 0];
+      if (U.down > 0) { U.down -= dt; U.k.g.rotation.z = 1.45; U.riders.forEach(r => { if (r.state !== 'down') knockDown(r, U.down); }); if (U.down <= 0) { U.k.g.rotation.z = 0; U.riders.forEach(r => standUp(r)); } return; }
+      const wob = Math.sin(simT * 3 + ui * 2) * 0.35; const side = [Math.cos(q[2]), -Math.sin(q[2])];
+      U.x = q[0] + side[0] * (0.6 + wob); U.z = q[1] + side[1] * (0.6 + wob); U.h = q[2]; const y = surfaceY(U.x, U.z);
+      U.k.g.position.set(U.x, y, U.z); U.k.g.rotation.set(0, U.h, Math.sin(simT * 2.2 + ui) * 0.12); U.k.wheels.forEach(w => w.rotation.x -= P.v * dt / 0.2);
+      const f = fwd(U.h); U.riders.forEach((r, ri) => { r.root.position.set(U.x - f.x * (ri ? 0.35 : -0.15), y + 0.35, U.z - f.z * (ri ? 0.35 : -0.15)); r.heading = U.h; r.root.rotation.y = U.h; r.root.rotation.z = Math.sin(simT * 2.2 + ui) * 0.12;
+        r.poseOver = ri ? (h => Object.assign(idlePose(h.t, h.seed), { armR: [2.3, 0, 0.2], elR: [0.4, 0, 0], armL: [0.6, 0, 0.3], elL: [1.2, 0, 0] })) : (h => Object.assign(idlePose(h.t, h.seed), { armR: [1.15, 0, 0.18], armL: [1.15, 0, 0.18], elR: [0.4, 0, 0], elL: [0.4, 0, 0], spine: [0.15, 0, 0], knR: 0.25, knL: 0.25 })); r.mixer.update(dt); });
+      // przechodnie uskakuja, gracz moze oberwac
+      for (const pd of peds) if (pd.state === 'walk' && pd.root.visible && Math.hypot(pd.root.position.x - U.x, pd.root.position.z - U.z) < 3) { pd.state = 'flee'; pd.timer = 1.2; playAnim(pd, 'Run'); if (Math.random() < 0.3) say('Przechodzień', pick(['Wariaci! Przecież to chodnik!', 'Policja powinna coś z tym zrobić!', 'Gówniarze na hulajnogach!']), 4); }
+      if (!player.car && !PLAYER_RIDE && Math.hypot(pp.x - U.x, pp.z - U.z) < 0.9 && !U.hitT) { U.hitT = 2; knockPlayer(); hurtPlayer(15); say('Kukiriniarz', 'Sorry, byku! Następnym razem uważaj!'); }
+      if (U.hitT) U.hitT = Math.max(0, U.hitT - dt);
+    });
+    P.lineT -= dt; if (P.lineT <= 0 && Math.hypot(P.x - pp.x, P.z - pp.z) < 30) { P.lineT = rand(3, 6); say('Kukiriniarz', pick(KUKI_LINES), 3); if (Math.random() < 0.5) SFX.horn(0.5 * vAt(P.x, P.z)); }
+    if (Math.random() < dt * 0.6) tone(rand(180, 240), 0.5, 'sawtooth', 0.015 * vAt(P.x, P.z, 40), rand(300, 420));
+  }, 240);
+}
+// gracz moze wziac KuKiRuna od lezacego kukiriniarza
+function kukiNear(p) { for (const P of POOL) if (P.kind === 'kukirin' && P.on) for (const U of P.units || []) if (U.down > 0 && Math.hypot(U.x - p.x, U.z - p.z) < 2.2) return [P, U]; return null; }
+function takeKuki(P, U) { const m = kukiMesh(); scene.add(m.g); const r = { type: 'kuki', g: m.g, wheels: m.wheels, x: U.x, z: U.z, far: false }; RENT.push(r); U.k.g.visible = false; U.taken = true; startRide(r); say('Łysy', 'Teraz ja jestem kukiriniarzem.'); }
 // osiedla: trzepak, piaskownica, hustawka, smietnik i ludzie przy blokach
 let BLOKI = null;
 function osiedleProps() {
@@ -4912,6 +5033,7 @@ function updateRentals(dt) {
   if (!RENT.some(r => r.type === 'rower')) for (let i = 0; i < 6; i++) { const b = bikeMesh(0xd8d8d8); const basket = box3(0.35, 0.2, 0.25, 0x222222); basket.position.set(0, 1.0, -0.62); b.g.add(basket); const plate = box3(0.02, 0.18, 0.5, 0xd8141e); plate.position.set(0.05, 0.62, -0.1); b.g.add(plate); scene.add(b.g); RENT.push({ type: 'rower', ...b, far: true }); }
   for (const r of RENT) {
     if (PLAYER_RIDE && PLAYER_RIDE.r === r) continue;
+    if (r.type === 'kuki') { r.g.visible = !INTRO && dist2(r.g.position, pp) < 400; continue; }
     const d = Math.hypot(r.x - pp.x, r.z - pp.z);
     if ((r.far || d > 320) && (r.retry = (r.retry || 0) - dt) <= 0) { r.retry = 1.5 + Math.random();
       let pos = null;
@@ -4924,14 +5046,14 @@ function updateRentals(dt) {
 }
 let PLAYER_RIDE = null;
 function startRide(r) {
-  const price = r.type === 'hul' ? 2 : 1; if (money < price) { showMsg('Brak kasy na wypożyczenie', 2, '#ff6b5a'); return; } addMoney(-price, r.type === 'hul' ? 'Hulajnoga' : 'Rower miejski');
+  const price = r.type === 'kuki' ? 0 : r.type === 'hul' ? 2 : 1; if (money < price) { showMsg('Brak kasy na wypożyczenie', 2, '#ff6b5a'); return; } addMoney(-price, r.type === 'hul' ? 'Hulajnoga' : 'Rower miejski');
   PLAYER_RIDE = { r, t: 0, ph: 0, speed: 0 }; r.g.rotation.z = 0; SFX.beep(); showMsg(r.type === 'hul' ? 'Hulajnoga: 0,50 zł/min' : 'Rower Vetrilo: 0,20 zł/min', 2, '#7ee07e');
-  player.poseOver = h => r.type === 'hul' ? Object.assign(idlePose(h.t, h.seed), { armR: [1.0, 0, 0.15], armL: [1.0, 0, 0.15], elR: [0.3, 0, 0], elL: [0.3, 0, 0], legR: [0.1, 0, 0.05], knR: 0.1, spine: [0.1, 0, 0] }) : ride(h, PLAYER_RIDE ? PLAYER_RIDE.ph : 0, 0.25);
+  player.poseOver = h => r.type !== 'rower' ? Object.assign(idlePose(h.t, h.seed), { armR: [1.0, 0, 0.15], armL: [1.0, 0, 0.15], elR: [0.3, 0, 0], elL: [0.3, 0, 0], legR: [0.1, 0, 0.05], knR: 0.1, spine: [0.1, 0, 0] }) : ride(h, PLAYER_RIDE ? PLAYER_RIDE.ph : 0, 0.25);
 }
-function endRide() { const R = PLAYER_RIDE; if (!R) return; PLAYER_RIDE = null; player.poseOver = null; const r = R.r; r.x = player.obj.position.x + 0.8; r.z = player.obj.position.z; r.g.position.set(r.x, surfaceY(r.x, r.z), r.z); const fee = Math.ceil(R.t / 60 * (r.type === 'hul' ? 0.5 : 0.2) * 100) / 100; if (fee > 0) addMoney(-fee, 'Wypożyczenie'); showMsg(`Koniec jazdy: ${fee.toFixed(2).replace('.', ',')} zł`, 1.6, '#fff'); }
+function endRide() { const R = PLAYER_RIDE; if (!R) return; PLAYER_RIDE = null; player.poseOver = null; const r = R.r; r.x = player.obj.position.x + 0.8; r.z = player.obj.position.z; r.g.position.set(r.x, surfaceY(r.x, r.z), r.z); const fee = r.type === 'kuki' ? 0 : Math.ceil(R.t / 60 * (r.type === 'hul' ? 0.5 : 0.2) * 100) / 100; if (fee > 0) addMoney(-fee, 'Wypożyczenie'); showMsg(`Koniec jazdy: ${fee.toFixed(2).replace('.', ',')} zł`, 1.6, '#fff'); }
 function updatePlayerRide(dt, ax, sprint) {
   const R = PLAYER_RIDE, r = R.r, p = player.obj.position; R.t += dt;
-  const vmax = r.type === 'hul' ? 7 : (sprint ? 8.5 : 6.5);
+  const vmax = r.type === 'kuki' ? (sprint ? 17 : 13) : r.type === 'hul' ? 7 : (sprint ? 8.5 : 6.5);
   const f = fwd(camYaw), rr = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw)), mv = f.multiplyScalar(ax.y).add(rr.multiplyScalar(ax.x)), l = Math.min(1, mv.length());
   R.speed += ((l > 0.05 ? vmax * l : 0) - R.speed) * Math.min(1, dt * (l > 0.05 ? 1.5 : 2.5));
   if (l > 0.05) player.heading += wrap(headingOf(mv.x, mv.z) - player.heading) * Math.min(1, 4 * dt);
@@ -4941,8 +5063,8 @@ function updatePlayerRide(dt, ax, sprint) {
   if (waterAt(p.x, p.z) && !onBridge(p.x, p.z, p.y)) { p.x -= ff.x * R.speed * dt * 2; p.z -= ff.z * R.speed * dt * 2; R.speed = 0; }
   p.y += (surfaceY(p.x, p.z, p.y) - p.y) * Math.min(1, 14 * dt); player.obj.rotation.y = player.heading;
   R.ph += R.speed * dt * 1.8;
-  const y = p.y; r.g.position.set(p.x, y, p.z); r.g.rotation.set(0, player.heading, clamp(-wrap(headingOf(mv.x, mv.z) - player.heading) * 0.3, -0.3, 0.3) * (l > 0.05 ? 1 : 0)); r.wheels.forEach(w => w.rotation.x -= R.speed * dt / (r.type === 'hul' ? 0.1 : 0.33));
-  if (r.type === 'hul') player.model.position.y = 0.17; else { player.model.position.y = 0.0; }
+  const y = p.y; r.g.position.set(p.x, y, p.z); r.g.rotation.set(0, player.heading, clamp(-wrap(headingOf(mv.x, mv.z) - player.heading) * 0.3, -0.3, 0.3) * (l > 0.05 ? 1 : 0)); r.wheels.forEach(w => w.rotation.x -= R.speed * dt / (r.type === 'hul' ? 0.1 : r.type === 'kuki' ? 0.2 : 0.33));
+  if (r.type === 'hul') player.model.position.y = 0.17; else if (r.type === 'kuki') player.model.position.y = 0.35; else { player.model.position.y = 0.0; }
   player.mixer.update(dt);
   $('speed').textContent = Math.round(R.speed * 3.6) + ' km/h';
 }
@@ -5154,7 +5276,7 @@ function phoneOpen(app = 'home') {
   if (app === 'home') {
     H(`${fmtClock()} · ${WNAME[WX.cur]} · ${money.toLocaleString('pl-PL')} zł`);
     const g = document.createElement('div'); g.className = 'ph-grid'; sc.append(g);
-    for (const [ic, nm, a] of [['🗺️', 'Mapa', 'map'], ['📇', 'Kontakty', 'contacts'], ['✉️', 'SMS', 'sms'], ['🏦', 'Bank', 'bank'], ['🚕', 'Taxi', 'taxi'], ['💾', 'Zapis', 'save'], ['⚙️', 'Ustawienia', 'settings'], ['🌦️', 'Pogoda', 'weather'], ['🏆', 'Osiągnięcia', 'ach'], ['💪', 'Statystyki', 'stats'], ['💼', 'Praca', 'jobs'], ['❓', 'Pomoc', 'help']]) { const b = document.createElement('button'); b.className = 'ph-app'; b.innerHTML = `<span>${ic}</span>${nm}`; const go = e => { e.preventDefault(); e.stopPropagation(); if (a === 'map') { phoneClose(); bigMap(true); } else if (a === 'taxi') { phoneClose(); callTaxi(); } else phoneOpen(a); }; b.addEventListener('click', go); b.addEventListener('touchstart', go, { passive: false }); g.append(b); }
+    for (const [ic, nm, a] of [['🗺️', 'Mapa', 'map'], ['📇', 'Kontakty', 'contacts'], ['✉️', 'SMS', 'sms'], ['🏦', 'Bank', 'bank'], ['🚕', 'Taxi', 'taxi'], ['💾', 'Zapis', 'save'], ['⚙️', 'Ustawienia', 'settings'], ['🌦️', 'Pogoda', 'weather'], ['🏆', 'Osiągnięcia', 'ach'], ['💪', 'Statystyki', 'stats'], ['💼', 'Praca', 'jobs'], ['❓', 'Pomoc', 'help'], ['🎬', 'Intro', 'intro']]) { const b = document.createElement('button'); b.className = 'ph-app'; b.innerHTML = `<span>${ic}</span>${nm}`; const go = e => { e.preventDefault(); e.stopPropagation(); if (a === 'map') { phoneClose(); bigMap(true); } else if (a === 'intro') { phoneClose(); playIntroVideo(true); } else if (a === 'taxi') { phoneClose(); callTaxi(); } else phoneOpen(a); }; b.addEventListener('click', go); b.addEventListener('touchstart', go, { passive: false }); g.append(b); }
   }
   if (app === 'contacts') { H('Kontakty'); for (const id of ['mirek', 'bonita', 'dziadek']) { const n = VIP[id]; if (!n) continue; B(`📞 ${n.name}`, () => { phoneClose(); tone(440, 0.4, 'sine', 0.05); tone(440, 0.4, 'sine', 0.05, null, 0.8); setTimeout(() => { say(n.name, { mirek: 'No siema, Łysy. Wpadnij do mnie, jestem przy Rondzie Dmowskiego. Zaznaczyłem ci na mapie.', bonita: 'Reggie? Jestem pod blokiem przy Hali Mirowskiej. Wpadnij, jak możesz.', dziadek: 'Halo? Kto mówi? A, młody! Jestem jak zawsze pod Żabcią przy Placu Trzech Krzyży.' }[id]); setWaypoint(n.root.position.x, n.root.position.z); }, 1500); }); } B('📞 Pan Zdzisiu (komis)', () => { phoneClose(); say('Pan Zdzisiu', 'Komis Auto-Mirex, słucham! Nowe fury na placu, zapraszam, szefie!'); if (KOMIS) setWaypoint(KOMIS.x, KOMIS.z); }); B('📞 Waldek (tuning)', () => { phoneClose(); say('Waldek', 'Warsztat u Waldka! Przyjeżdżaj, zrobimy ci furę jak z filmu.'); if (GARAGE) setWaypoint(GARAGE.x, GARAGE.z); }); B('📞 Pizza Pepperonka', () => { phoneClose(); if (money < 35) { say('Pizzeria', 'Brak środków na karcie, proszę pana.'); return; } addMoney(-35, 'Pizza'); say('Pizzeria', 'Pizza będzie za 30 minut! A nie, już jest. Smacznego!'); hp = 100; showMsg('Zdrowie: 100', 1.4, '#7ee07e'); }); B('⬅ Wróć', () => phoneOpen()); }
   if (app === 'sms') { H('Wiadomości'); if (!SMS.length) T('Brak wiadomości.'); for (const [t, x] of SMS.slice(0, 15)) T(`<b>${t}</b> ${x}`); B('⬅ Wróć', () => phoneOpen()); }
@@ -5533,6 +5655,7 @@ function extInit() {
   benchPool('babcia', () => mkH(HUM.woman ? 'woman' : 'man', pick([null, 0xd8c8e8, 0xc8d8e8]), { grey: true }), 2);
   for (let i = 0; i < (MOBILE ? 1 : 3); i++) pairPool(false);
   for (let i = 0; i < (MOBILE ? 2 : 4); i++) osiedlePool();
+  for (let i = 0; i < (MOBILE ? 1 : 3); i++) kukiPool();
   pairPool(true); dresPool(); kibicePool(); turysciPool(); queuePool(); buskerPool(); beggarPool(); flyerPool();
   for (let i = 0; i < (MOBILE ? 2 : 4); i++) cyclistPool();
   for (let i = 0; i < 2; i++) makeCop();
@@ -5577,7 +5700,8 @@ function extAction() {
   for (const F of FUEL) if (Math.hypot(F.shopD[0] - p.x, F.shopD[1] - p.z) < 3.5) return { text: `${F.name}: hot-dog (7 zł) / zdrapka (10 zł)`, fn: () => chat('Kasjerka ' + F.name, 'Dzień dobry! Coś podać?', [['Hot-dog (7 zł)', () => { closeTalk(); hotdog(); }], ['Zdrapka (10 zł)', () => { closeTalk(); scratchCard(); }], ['Kawa (9 zł, +10 HP)', () => { closeTalk(); if (money >= 9) { addMoney(-9, 'Kawa'); hp = Math.min(100, hp + 10); } }], bye('Nic, dziękuję')]) };
   for (const B of BOATS) if (B.motor && Math.hypot(B.x - p.x, B.z - p.z) < 5) return { text: 'Wsiądź do motorówki', fn: () => boardBoat(B) };
   for (const b of BUSES) if (b.obj.visible && b.stopT > 0 && dist2(b.obj.position, p) < 7) return { text: `Wsiądź do autobusu ${b.line} (4,40 zł)`, fn: () => rideBus(b) };
-  for (const r of RENT) if (r.g.visible && !r.far && Math.hypot(r.x - p.x, r.z - p.z) < 1.8) return { text: r.type === 'hul' ? 'Wypożycz hulajnogę (2 zł)' : 'Wypożycz rower miejski (1 zł)', fn: () => startRide(r) };
+  { const kk = kukiNear(p); if (kk && !kk[1].taken) return { text: 'Weź KuKiRuna (mocna hulajnoga)', fn: () => takeKuki(kk[0], kk[1]) }; }
+  for (const r of RENT) if (r.g.visible && !r.far && Math.hypot(r.x - p.x, r.z - p.z) < 1.8) return { text: r.type === 'kuki' ? 'Wsiądź na KuKiRuna' : r.type === 'hul' ? 'Wypożycz hulajnogę (2 zł)' : 'Wypożycz rower miejski (1 zł)', fn: () => startRide(r) };
   if (SM && SM.i === 2 && SM.stage === 2 && Math.hypot(SM.scoot.g.position.x - p.x, SM.scoot.g.position.z - p.z) < 2) return { text: 'Wsiądź na skuter Bonity', fn: () => { const r = { type: 'hul', ...SM.scoot, x: p.x, z: p.z, story: true }; startRide(r); } };
   return null;
 }
@@ -5760,11 +5884,16 @@ async function init() {
   camPos.set(SPAWN.x, 3, SPAWN.z + 6); camLook.copy(SPAWN);
   // przycisk startu (przegladarka pozwala grac muzyke dopiero po kliknieciu)
   setLoad('Gotowe!');
-  const btn = $('playbtn'); btn.style.display = 'block';
-  await new Promise(res => { const go = e => { e.preventDefault(); res(); }; btn.addEventListener('click', go, { once: true }); btn.addEventListener('touchstart', go, { once: true, passive: false }); });
+  WORLD_READY = true;
+  if (REC) {
+    const btn = $('playbtn'); btn.style.display = 'block';
+    await new Promise(res => { const go = e => { e.preventDefault(); res(); }; btn.addEventListener('click', go, { once: true }); btn.addEventListener('touchstart', go, { once: true, passive: false }); });
+    $('loading').style.display = 'none'; startIntro(); renderer.setAnimationLoop(loop); return;
+  }
+  if (!VIDEO_STARTED) { const btn = $('playbtn'); btn.style.display = 'block'; }
+  await VIDEO_DONE;
   $('loading').style.display = 'none';
-  startIntro();
-  renderer.setAnimationLoop(loop);
+  tod = 18.6; renderer.setAnimationLoop(loop); showMsg('Witaj w San Varsavia', 3); subQ.push(['Łysy', pick(D.POWITANIE)]);
 }
 
 const clock = new THREE.Clock();
