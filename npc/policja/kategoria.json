@@ -1,0 +1,65 @@
+{
+ "kategoria": "policja",
+ "nazwa": "Policja",
+ "opis": "Policjanci piesi i straż miejska",
+ "typy": [
+  {
+   "id": "policjant",
+   "nazwa": "Policjant",
+   "model": "man",
+   "koszula": "#34406a",
+   "spodnie": "#2a2f4a",
+   "buty": "#111111",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "czapka_policyjna"
+   ],
+   "teksty": [
+    "Dokumenty do kontroli poproszę.",
+    "Proszę się rozejść."
+   ],
+   "waga": 3
+  },
+  {
+   "id": "policjantka",
+   "nazwa": "Policjantka",
+   "model": "larisa",
+   "koszula": "#34406a",
+   "spodnie": "#2a2f4a",
+   "buty": "#111111",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "czapka_policyjna"
+   ],
+   "teksty": [
+    "Wszystko w porządku?"
+   ],
+   "waga": 1
+  },
+  {
+   "id": "straz_miejska",
+   "nazwa": "Strażnik miejski",
+   "model": "man",
+   "koszula": "#2a3a2a",
+   "spodnie": "#2a2a2a",
+   "buty": "#111111",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "czapka_policyjna"
+   ],
+   "teksty": [
+    "Mandat za parkowanie na trawniku!"
+   ],
+   "waga": 1
+  }
+ ]
+}

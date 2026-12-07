@@ -1,0 +1,155 @@
+{
+ "kategoria": "mieszkancy",
+ "nazwa": "Mieszkańcy",
+ "opis": "Zwykli ludzie na ulicach i osiedlach",
+ "typy": [
+  {
+   "id": "pan_z_siatka",
+   "nazwa": "Pan z siatką z zakupami",
+   "model": "man",
+   "koszula": "#6a5a4a",
+   "spodnie": "#3a3a46",
+   "buty": "losowy",
+   "wlosy": "#5a4a3a",
+   "broda": 0.4,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "torba"
+   ],
+   "teksty": [
+    "Ceny w Biedrąnce znowu w górę.",
+    "Idę po chleb i wracam."
+   ],
+   "waga": 3
+  },
+  {
+   "id": "pani_z_torebka",
+   "nazwa": "Pani z torebką",
+   "model": "woman",
+   "koszula": "losowy",
+   "spodnie": "losowy",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "torba"
+   ],
+   "teksty": [
+    "Przepraszam, którędy na przystanek?",
+    "Ale dziś zimno."
+   ],
+   "waga": 3
+  },
+  {
+   "id": "mlody_ojciec",
+   "nazwa": "Młody tata",
+   "model": "man",
+   "koszula": "#2a6ad8",
+   "spodnie": "#222222",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0.6,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "plecak"
+   ],
+   "teksty": [
+    "Synek, nie biegaj po ulicy!"
+   ],
+   "waga": 2
+  },
+  {
+   "id": "dziewczyna_w_plaszczu",
+   "nazwa": "Dziewczyna w płaszczu",
+   "model": "larisa",
+   "koszula": "losowy",
+   "spodnie": "losowy",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [],
+   "teksty": [
+    "Spóźnię się na tramwaj..."
+   ],
+   "waga": 2
+  },
+  {
+   "id": "pani_w_sukience",
+   "nazwa": "Pani w sukience",
+   "model": "sukienka",
+   "koszula": "losowy",
+   "spodnie": "losowy",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [],
+   "teksty": [
+    "Dzień dobry!"
+   ],
+   "waga": 2
+  },
+  {
+   "id": "pan_w_czapce",
+   "nazwa": "Pan w zimowej czapce",
+   "model": "man",
+   "koszula": "#8a1a1a",
+   "spodnie": "#2a2a2a",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "czapka"
+   ],
+   "teksty": [],
+   "waga": 2
+  },
+  {
+   "id": "biegacz",
+   "nazwa": "Biegacz w dresie",
+   "model": "man",
+   "koszula": "#e07030",
+   "spodnie": "#111111",
+   "buty": "#ffffff",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "czapka"
+   ],
+   "teksty": [
+    "Nie mogę gadać, robię dyszkę!"
+   ],
+   "waga": 1
+  },
+  {
+   "id": "dziecko",
+   "nazwa": "Dziecko z plecakiem",
+   "model": "dziewczynka",
+   "koszula": "losowy",
+   "spodnie": "losowy",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "plecak"
+   ],
+   "teksty": [
+    "Mama, kupisz mi lody?"
+   ],
+   "waga": 1
+  }
+ ]
+}

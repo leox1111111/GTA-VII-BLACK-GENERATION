@@ -1,0 +1,110 @@
+[
+ {
+  "id": "kraweznik",
+  "plik": "models/detale/kraweznik.glb",
+  "opis": "Krawężnik granitowy, odcinek 1 m (skalowany na długość ulicy)",
+  "trojkaty": 24
+ },
+ {
+  "id": "barierka",
+  "plik": "models/detale/barierka.glb",
+  "opis": "Barierka chodnikowa (stalowa, zielona), odcinek 2 m",
+  "trojkaty": 156
+ },
+ {
+  "id": "barierka_ub",
+  "plik": "models/detale/barierka_ub.glb",
+  "opis": "Barierka U (czerwono-biała) przy przejściu",
+  "trojkaty": 256
+ },
+ {
+  "id": "slupek",
+  "plik": "models/detale/slupek.glb",
+  "opis": "Słupek drogowy (antyparkingowy)",
+  "trojkaty": 80
+ },
+ {
+  "id": "kosz",
+  "plik": "models/detale/kosz.glb",
+  "opis": "Kosz na śmieci (zielony, miejski)",
+  "trojkaty": 108
+ },
+ {
+  "id": "hydrant",
+  "plik": "models/detale/hydrant.glb",
+  "opis": "Hydrant nadziemny (czerwony)",
+  "trojkaty": 152
+ },
+ {
+  "id": "znak_przejscie",
+  "plik": "models/detale/znak_przejscie.glb",
+  "opis": "Znak D-6 przejście dla pieszych",
+  "trojkaty": 56
+ },
+ {
+  "id": "znak_stop",
+  "plik": "models/detale/znak_stop.glb",
+  "opis": "Znak B-20 STOP",
+  "trojkaty": 64
+ },
+ {
+  "id": "stojak_rowerowy",
+  "plik": "models/detale/stojak_rowerowy.glb",
+  "opis": "Stojak na rowery (5 pałąków)",
+  "trojkaty": 360
+ },
+ {
+  "id": "donica_beton",
+  "plik": "models/detale/donica_beton.glb",
+  "opis": "Donica betonowa (bez kwiatów)",
+  "trojkaty": 112
+ },
+ {
+  "id": "studzienka",
+  "plik": "models/detale/studzienka.glb",
+  "opis": "Studzienka kanalizacyjna (właz)",
+  "trojkaty": 96
+ },
+ {
+  "id": "latarnia_parkowa",
+  "plik": "models/detale/latarnia_parkowa.glb",
+  "opis": "Latarnia parkowa (ciemnozielona)",
+  "trojkaty": 60
+ },
+ {
+  "id": "slup_ogloszeniowy",
+  "plik": "models/detale/slup_ogloszeniowy.glb",
+  "opis": "Słup ogłoszeniowy (warszawski, okrągły)",
+  "trojkaty": 320
+ },
+ {
+  "id": "skrzynka_pocztowa",
+  "plik": "models/detale/skrzynka_pocztowa.glb",
+  "opis": "Skrzynka pocztowa (czerwona)",
+  "trojkaty": 48
+ },
+ {
+  "id": "automat_biletowy",
+  "plik": "models/detale/automat_biletowy.glb",
+  "opis": "Automat biletowy ZTM",
+  "trojkaty": 36
+ },
+ {
+  "id": "pacholek",
+  "plik": "models/detale/pacholek.glb",
+  "opis": "Pachołek drogowy (pomarańczowy)",
+  "trojkaty": 112
+ },
+ {
+  "id": "lawka_parkowa",
+  "plik": "models/detale/lawka_parkowa.glb",
+  "opis": "Ławka parkowa (drewno + żeliwo)",
+  "trojkaty": 108
+ },
+ {
+  "id": "kontener_pck",
+  "plik": "models/detale/kontener_pck.glb",
+  "opis": "Pojemnik na szkło (zielony dzwon)",
+  "trojkaty": 112
+ }
+]

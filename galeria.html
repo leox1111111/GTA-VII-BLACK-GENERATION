@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GTA VII — galeria modeli (rośliny, detale)</title>
+<style>
+  body { margin: 0; background: #1b1e22; color: #eee; font-family: system-ui, sans-serif; overflow: hidden; }
+  #info { position: absolute; top: 10px; left: 12px; font-size: 14px; background: #000a; padding: 8px 12px; border-radius: 6px; max-width: 46vw; }
+  #info b { color: #f5c400; }
+  #lista { position: absolute; top: 10px; right: 12px; bottom: 10px; overflow: auto; background: #000a; padding: 8px 12px; border-radius: 6px; font-size: 13px; width: 290px; }
+  #lista div { cursor: pointer; padding: 2px 0; }
+  #lista div:hover { color: #f5c400; }
+  #lista h3 { margin: 8px 0 4px; color: #f5c400; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/jsm/" } }
+</script>
+</head>
+<body>
+<div id="info"><b>Galeria modeli GTA VII</b><br>Mysz: obracanie, kółko: przybliżanie. Kliknij nazwę po prawej, żeby podejść do modelu.<br><span id="sel"></span></div>
+<div id="lista"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(innerWidth, innerHeight);
+R.shadowMap.enabled = true; R.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(R.domElement);
+const S = new THREE.Scene(); S.background = new THREE.Color(0x9cc4e4); S.fog = new THREE.Fog(0x9cc4e4, 60, 160);
+const C = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 400); C.position.set(-14, 12, 26);
+const O = new OrbitControls(C, R.domElement); O.target.set(12, 1.5, 4); O.update();
+S.add(new THREE.HemisphereLight(0xdfefff, 0x4a5a3a, 1.2));
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.2); sun.position.set(20, 30, 15); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40 }); S.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x6a8a4a, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; S.add(ground);
+const L = new GLTFLoader(), pos = {};
+const box = document.getElementById('lista');
+for (const [folder, row, title] of [['rosliny', 0, 'Rośliny (23)'], ['detale', 1, 'Detale ulic']]) {
+  const list = await (await fetch(`models/${folder}/lista.json`)).json();
+  const h = document.createElement('h3'); h.textContent = title; box.appendChild(h);
+  list.forEach((it, i) => {
+    const col = i % 8, line = Math.floor(i / 8), x = col * 5, z = row * 18 + line * 6;
+    pos[it.id] = [x, z, it.opis];
+    const d = document.createElement('div'); d.textContent = it.id + ' — ' + it.opis; d.onclick = () => { O.target.set(x, 1.5, z); C.position.set(x + 4, 4, z + 7); O.update(); document.getElementById('sel').textContent = it.opis; }; box.appendChild(d);
+    L.load(it.plik, g => { g.scene.position.set(x, 0, z); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); S.add(g.scene); });
+  });
+}
+addEventListener('resize', () => { C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+R.setAnimationLoop(() => R.render(S, C));
+</script>
+</body>
+</html>

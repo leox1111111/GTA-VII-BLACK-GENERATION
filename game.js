@@ -944,10 +944,10 @@ function buildLOD() {
     const ms = new THREE.Mesh(g, mat); ms.matrixAutoUpdate = false; ms.visible = false; scene.add(ms); LOD.set(k, ms); }
 }
 function updateLOD(dt) {
-  lodT -= dt; if (lodT > 0) return; lodT = 0.4; const p = playerPos();
+  lodT -= dt; if (lodT > 0) return; lodT = INTRO ? 0 : 0.4; const p = INTRO ? camera.position : playerPos();
   CH_HIDE.clear();
   for (const [k, L] of CH_OBJ) { const [ci, cj] = k.split(',').map(Number), d = Math.hypot((ci + 0.5) * CHUNK - p.x, (cj + 0.5) * CHUNK - p.z), vis = d < RD + 200;
-    if (!vis) CH_HIDE.add(k); for (const o of L) if (o.visible !== vis) o.visible = vis; }
+    if (!vis) CH_HIDE.add(k); for (const o of L) { const v = vis && (!o.userData.near || d < o.userData.near * PROP_K); if (o.visible !== v) o.visible = v; } }
   if (LOD) for (const [k, ms] of LOD) { const [ci, cj] = k.split(',').map(Number), d = Math.hypot((ci + 0.5) * CHUNK - p.x, (cj + 0.5) * CHUNK - p.z); ms.visible = DH && !INTRO && !(d < RD + 200 && BUILT.has(k)); }
   LOD_U.uNight.value = smooth(0.35, 0.8, night);
   FOG_NEAR = DH ? Math.max(260, RD * 0.6) : RD * 0.45; FOG_FAR = DH ? 3600 : RD + 250;
@@ -1288,6 +1288,92 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 function pairs(arr, scale = 1) { const o = []; for (let i = 0; i < arr.length; i += 2) o.push([arr[i] * scale, arr[i + 1] * scale]); return o; }
 const VCH = 800;   // kawalki roslinnosci (zeby kamera odrzucala niewidoczne)
 const vegChunks = [];
+// ================= rosliny (23) i detale ulic jako osobne modele: models/rosliny, models/detale =================
+const PROPM = { rosliny: {}, detale: {} };
+let PROPS_LOAD = null, PROP_K = { low: 0.6, med: 1, high: 1.4 }[GFXL] || 1;
+async function loadPropModels() {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.4 });
+  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.4, envMapIntensity: 0.6 });
+  await Promise.all(Object.keys(PROPM).map(async folder => {
+    let list = []; try { list = await (await fetch(`models/${folder}/lista.json`)).json(); } catch (e) { console.warn('brak listy', folder); return; }
+    await Promise.all(list.map(async it => { try { const g = await new Promise((ok, err) => loader.load(it.plik, ok, undefined, err)); let geo = null; g.scene.traverse(o => { if (o.isMesh && !geo) geo = o.geometry; });
+      if (geo) PROPM[folder][it.id] = { geo, mat: folder === 'detale' && /barierka|slupek|stojak|znak|hydrant|latarnia|skrzynka/.test(it.id) ? metal : mat, opis: it.opis }; } catch (e) { console.warn('brak modelu', it.id); } }));
+  }));
+}
+// rozstawia instancje: lista [model, x, y, z, rotY, skala, (skalaZ)] -> InstancedMesh na kawalek mapy
+function placeProps(list, folder, near, shadow = true) {
+  const groups = new Map();
+  for (const it of list) { if (!PROPM[folder][it[0]]) continue; const k = it[0] + '|' + Math.floor(it[1] / VCH) + '|' + Math.floor(it[3] / VCH); let g = groups.get(k); if (!g) groups.set(k, g = []); g.push(it); }
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (const g of groups.values()) job(g[0][1], g[0][3], () => {
+    const P = PROPM[folder][g[0][0]], im = new THREE.InstancedMesh(P.geo, P.mat, g.length);
+    g.forEach(([, x, y, z, r, k, kz], i) => { q.setFromAxisAngle(up, r); m.compose(v.set(x, y, z), q, s.set(k, k, kz || k)); im.setMatrixAt(i, m); });
+    im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); im.userData.near = near; im.userData.prop = g[0][0]; scene.add(im);
+  });
+}
+const pickW = W => { let r = Math.random() * W.reduce((a, w) => a + w[1], 0); for (const w of W) if ((r -= w[1]) <= 0) return w[0]; return W[0][0]; };
+function buildProps() {
+  const R = PROPM.rosliny, D_ = PROPM.detale; if (!Object.keys(R).length && !Object.keys(D_).length) return;
+  const ok = (x, z) => !inKomis(x, z, 2);
+  // --- rosliny w parkach i na zieleni ---
+  const plants = [], mob = MOBILE ? 0.4 : 1;
+  const TREES = [['dab', 3], ['klon', 3], ['lipa', 3], ['kasztanowiec', 2], ['brzoza', 2], ['sosna', 1.5], ['swierk', 1.5], ['topola', 1], ['wierzba_placzaca', 0.7], ['jarzab', 1], ['wisnia', 1]];
+  const LOWP = [['krzew_okragly', 3], ['zywoplot', 2], ['bez', 1.5], ['jalowiec', 1.5], ['tulipany', 1.2], ['roze', 1.5], ['sloneczniki', 0.6], ['trawa_ozdobna', 2], ['paproc', 1.5], ['trzcina', 0.5], ['bratki', 0.8], ['donica_kwiaty', 0.4]];
+  for (const [x, z] of shuffle(pairs(MAP.t)).slice(0, 3200 * mob)) if (ok(x, z)) plants.push([pickW(TREES), x, terrainY(x, z) - 0.1, z, rand(0, 6.28), rand(0.8, 1.25)]);
+  for (const [x, z] of shuffle(pairs(MAP.k)).slice(0, 6000 * mob)) if (ok(x, z)) { const id = pickW(LOWP); plants.push([id, x + rand(-1, 1), terrainY(x, z) - 0.02, z + rand(-1, 1), rand(0, 6.28), rand(0.85, 1.2)]); }
+  // lipy, klony i donice przy ulicach
+  for (const [x, z] of shuffle(pairs(MAP.st)).slice(0, 1500 * mob)) if (ok(x, z)) plants.push([pick(['lipa', 'klon', 'lipa', 'kasztanowiec']), x, terrainY(x, z) - 0.1, z, rand(0, 6.28), rand(0.75, 1.0)]);
+  // --- detale ulic ---
+  const det = [], curbs = [];
+  const STREET = [['kosz', 3], ['slupek', 3], ['hydrant', 1], ['studzienka', 0], ['stojak_rowerowy', 0.6], ['skrzynka_pocztowa', 0.3], ['slup_ogloszeniowy', 0.4], ['automat_biletowy', 0.25], ['kontener_pck', 0.35], ['donica_beton', 1], ['donica_kwiaty', 0.8], ['znak_przejscie', 0.5], ['znak_stop', 0.25]];
+  for (const [cls, wdm, ow, bridge, idx] of MAP.w) {
+    const hw = wdm / 20;
+    if (cls <= 3 && !bridge) {
+      let acc = rand(5, 30), accB = rand(40, 160), accS = rand(10, 40);
+      for (let i = 0; i < idx.length - 1; i++) {
+        const a = idx[i], b = idx[i + 1], L = Math.hypot(NX[b] - NX[a], NZ[b] - NZ[a]); if (L < 0.5) continue;
+        const dx = (NX[b] - NX[a]) / L, dz = (NZ[b] - NZ[a]) / L, ang = Math.atan2(dx, dz);
+        // kraweznik po obu stronach, kawalki max 6 m
+        const nP = Math.ceil(L / 6), pl = L / nP;
+        for (let k = 0; k < nP; k++) for (const sd of [-1, 1]) { const t = (k + 0.5) * pl, x = NX[a] + dx * t - dz * sd * (hw + 0.05), z = NZ[a] + dz * t + dx * sd * (hw + 0.05); if (ok(x, z)) curbs.push(['kraweznik', x, terrainY(x, z), z, ang + (sd > 0 ? Math.PI : 0), 1, pl * 1.01]); }
+        // sprzet na chodniku
+        while (acc < L) { const sd = Math.random() < 0.5 ? -1 : 1, id = pickW(STREET), off = id === 'slupek' ? hw + 0.45 : hw + 2.3 + rand(-0.2, 0.3);
+          const x = NX[a] + dx * acc - dz * sd * off, z = NZ[a] + dz * acc + dx * sd * off;
+          if (ok(x, z)) { if (id === 'slupek') for (let j = 0; j < 4; j++) det.push(['slupek', x + dx * j * 1.4, terrainY(x, z) + 0.05, z + dz * j * 1.4, 0, 1]); else det.push([id, x, terrainY(x, z) + 0.05, z, ang + (sd > 0 ? Math.PI / 2 : -Math.PI / 2), 1]); }
+          acc += rand(22, 45) * (cls <= 1 ? 0.8 : 1.2); }
+        acc -= L;
+        // studzienki na jezdni
+        while (accS < L) { const x = NX[a] + dx * accS - dz * hw * 0.5, z = NZ[a] + dz * accS + dx * hw * 0.5; det.push(['studzienka', x, terrainY(x, z) + 0.115, z, rand(0, 6.28), 1]); accS += rand(35, 70); }
+        accS -= L;
+        // barierki przy duzych ulicach (ciagi po 5 przesel) i barierki U
+        if (cls <= 2) { while (accB < L) { const sd = Math.random() < 0.5 ? -1 : 1, n = Math.min(5, Math.floor((L - accB) / 2));
+            for (let j = 0; j < n; j++) { const t = accB + j * 2 + 1, x = NX[a] + dx * t - dz * sd * (hw + 0.35), z = NZ[a] + dz * t + dx * sd * (hw + 0.35); if (ok(x, z)) det.push(['barierka', x, terrainY(x, z) + 0.05, z, ang + Math.PI / 2, 1]); }
+            if (n < 1) { const x = NX[a] + dx * accB - dz * sd * (hw + 0.35), z = NZ[a] + dz * accB + dx * sd * (hw + 0.35); if (ok(x, z)) det.push(['barierka_ub', x, terrainY(x, z) + 0.05, z, ang + Math.PI / 2, 1]); }
+            accB += rand(90, 220); } accB -= L; }
+      }
+    } else if (cls >= 5 && cls !== 7 && !bridge) {
+      // alejki w parkach: lawki, latarnie parkowe, kosze
+      let acc = rand(10, 30);
+      for (let i = 0; i < idx.length - 1; i++) {
+        const a = idx[i], b = idx[i + 1], L = Math.hypot(NX[b] - NX[a], NZ[b] - NZ[a]); if (L < 0.5) continue;
+        const dx = (NX[b] - NX[a]) / L, dz = (NZ[b] - NZ[a]) / L, ang = Math.atan2(dx, dz);
+        while (acc < L) { const sd = Math.random() < 0.5 ? -1 : 1, id = pickW([['lawka_parkowa', 3], ['latarnia_parkowa', 3], ['kosz', 1.5]]), off = hw + (id === 'lawka_parkowa' ? 0.7 : 0.5);
+          const x = NX[a] + dx * acc - dz * sd * off, z = NZ[a] + dz * acc + dx * sd * off;
+          if (ok(x, z)) det.push([id, x, terrainY(x, z), z, ang + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), 1]);
+          acc += rand(25, 55); }
+        acc -= L;
+      }
+    }
+  }
+  // pacholki: male "roboty drogowe" tu i owdzie
+  for (let i = 0; i < 40 * mob; i++) { const w = pick(MAP.w); if (w[0] > 3) continue; const n = pick(w[4]), x = NX[n] + rand(-2, 2), z = NZ[n] + rand(-2, 2); for (let j = 0; j < 5; j++) det.push(['pacholek', x + j * 1.2, terrainY(x, z) + 0.1, z + j * 0.3, rand(0, 6.28), 1]); }
+  placeProps(plants, 'rosliny', 420);
+  placeProps(det.filter(d => R[d[0]] && d[0].startsWith('donica_kwiaty')).map(d => d), 'rosliny', 220);
+  placeProps(det, 'detale', 240);
+  placeProps(curbs, 'detale', 200, false);
+  window.PROPS_STAT = { rosliny: plants.length, detale: det.length, krawezniki: curbs.length };
+}
+
 function buildVegetation() {
   const street = shuffle(pairs(MAP.st).filter(p => !inKomis(p[0], p[1]))).slice(0, MOBILE ? 3500 : 16000);
   const other = shuffle(pairs(MAP.t).filter(p => !inKomis(p[0], p[1]))).slice(0, MOBILE ? 3500 : 26000);
@@ -1658,7 +1744,65 @@ function rigNPC(kind, who = {}) {
 }
 const MAN_TINTS = [null, null, 0xd0d4dc, 0xe4d4c4, 0xc8d8c8, 0xdcc8b8, 0xb8bcc4];
 // losowy przechodzien z wielu skanow (static = tylko stojacy, np. w budynkach)
+// ---- typy NPC z folderow npc/<kategoria>/kategoria.json ----
+const NPCK = {};
+async function loadNpcTypes() {
+  try { const idx = await (await fetch('npc/index.json')).json();
+    await Promise.all(idx.map(async k => { try { NPCK[k] = await (await fetch(`npc/${k}/kategoria.json`)).json(); } catch (e) { console.warn('brak kategorii', k); } }));
+  } catch (e) { console.warn('brak npc/index.json'); }
+}
+const hexC = (v, def) => (v && v[0] === '#') ? new THREE.Color(v) : def;
+function npcType(cat, id = null) {
+  const K = NPCK[cat]; if (!K) return null;
+  const L = K.typy.filter(t => (id ? t.id === id : true) && (HUM[t.model] || t.model === 'reggie' || t.model === 'bonita'));
+  if (!L.length) return null; let r = Math.random() * L.reduce((a, t) => a + (t.waga || 1), 0);
+  for (const t of L) if ((r -= (t.waga || 1)) <= 0) return t; return L[0];
+}
+function lookFromType(t) {
+  const L = randomLook(t.model);
+  L.shirt = hexC(t.koszula, L.shirt); L.pants = hexC(t.spodnie, L.pants); L.shoes = hexC(t.buty, L.shoes);
+  if (t.wlosy && t.wlosy[0] === '#') { L.hair = new THREE.Color(t.wlosy); L.hairK = Math.max(L.hairK, 0.85); }
+  if (typeof t.broda === 'number' && t.model === 'man') L.beard = t.broda > 0 ? t.broda : (Math.random() < 0.3 ? rand(0.4, 0.7) : 0);
+  if (t.sylwetka) { L.sx = t.sylwetka[0]; L.sy = t.sylwetka[1]; }
+  // drobne roznice miedzy osobami tego samego typu
+  for (const c of [L.shirt, L.pants]) c.offsetHSL(rand(-0.015, 0.015), 0, rand(-0.04, 0.04));
+  return L;
+}
+function accessory(n, a) {
+  if (!n.human || !n.human.b) return;
+  const H = n.H || 1.75, M = (c, r = 0.7, met = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: met });
+  switch (a) {
+    case 'czapka': hat(n, pick([0x111111, 0x8a1a1a, 0x1a3a6a, 0x3a3a3a, 0xd8d8d8, 0x2a5a2a])); break;
+    case 'czapka_policyjna': hat(n, 0x1a2244); break;
+    case 'kask': helmet(n, pick([0xf2c200, 0xf2f2f2, 0xff7a20])); break;
+    case 'kapelusz': { const g = new THREE.Group(), c = pick([0x3a2a1a, 0x5a3a5a, 0x2a2a2a, 0x6a2a3a]); const t = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.1, 14), M(c, 0.9)); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.012, 18), M(c, 0.9)); b.position.y = -0.045; g.add(t, b); addProp(n, 'head', g, 0, H * 0.105, 0); break; }
+    case 'kaptur': { const m = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8, 0, 6.29, 0, 1.9), M(n.human.look ? n.human.look.shirt : 0x222222, 0.95)); m.rotation.x = 0.25; addProp(n, 'head', m, 0, H * 0.06, 0.03); break; }
+    case 'okulary': { const g = new THREE.Group(); for (const x of [-0.035, 0.035]) { const l = box3(0.055, 0.03, 0.01, 0x050505, 0.15); l.position.x = x; g.add(l); } g.add(box3(0.13, 0.008, 0.008, 0x111111)); addProp(n, 'head', g, 0, H * 0.035, -0.105); break; }
+    case 'lancuch': { const m = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.008, 6, 20), M(0xd8b040, 0.25, 1)); m.rotation.x = Math.PI / 2 - 0.5; addProp(n, 'neck', m, 0, -0.07, -0.03); break; }
+    case 'plecak': { const c = pick([0x1a1a1e, 0x2a4a8a, 0x8a1a1a, 0x3a5a3a, 0x5a5a5a]); const g = new THREE.Group(); g.add(box3(0.3, 0.4, 0.15, c, 0.9)); const k = box3(0.24, 0.16, 0.05, c, 0.9); k.position.set(0, -0.08, 0.09); g.add(k); addProp(n, 'chest', g, 0, -0.12, 0.2); break; }
+    case 'torba': { const g = new THREE.Group(), c = pick([0x3a2a1a, 0x8a1a2a, 0x111111, 0xc8a070]); g.add(box3(0.26, 0.2, 0.09, c, 0.6)); const u = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.008, 4, 10, Math.PI), M(c)); u.position.y = 0.1; g.add(u); addProp(n, 'handR', g, 0, -0.16, 0); break; }
+    case 'teczka': { const g = new THREE.Group(); g.add(box3(0.38, 0.28, 0.08, 0x2a1a10, 0.4)); addProp(n, 'handR', g, 0, -0.2, 0); break; }
+    case 'paczka': addProp(n, 'chest', box3(0.42, 0.3, 0.32, 0xc89a5a), 0, -0.1, -0.38); break;
+    case 'aparat': { const g = new THREE.Group(); g.add(box3(0.13, 0.08, 0.06, 0x111111, 0.3)); const o = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 10), M(0x222222, 0.2)); o.rotation.x = Math.PI / 2; o.position.z = -0.05; g.add(o); addProp(n, 'chest', g, 0, -0.15, -0.16); break; }
+    case 'szalik': scarf(n, pick([0x2a6a2a, 0xc81e1e, 0x1a3a8a]), 0xffffff); break;
+  }
+}
+// zbuduj NPC wedlug typu z kategorii (null jesli brak danych / modelu)
+function npcFromType(cat, who = {}, id = null) {
+  const t = npcType(cat, id); if (!t) return null;
+  const L = lookFromType(t);
+  npcHuman(t.model, null, who, { look: L }); who.H = who.human.H; who.human.look = L;
+  if (t.wzrost && t.wzrost !== 1 && who.model) who.model.scale.multiplyScalar(t.wzrost);
+  for (const a of t.dodatki || []) accessory(who, a);
+  who.name = t.nazwa; who.typ = t.id; who.kat = cat; if (t.teksty && t.teksty.length) who.lines = t.teksty;
+  return who;
+}
+const STREET_CATS = [['mieszkancy', 6], ['seniorzy', 2], ['studenci', 2], ['pracownicy', 2], ['turysci', 1]];
 function randomNPC(who = {}, standing = false) {
+  if (!standing && Math.random() < 0.6 && Object.keys(NPCK).length) {
+    let r = Math.random() * 13, cat = 'mieszkancy'; for (const [k, w] of STREET_CATS) if ((r -= w) <= 0) { cat = k; break; }
+    if (npcFromType(cat, who)) { who.fromType = true; return who; }
+  }
   const pool = [['man', 3], ['woman', 3], ['larisa', 2], ['sukienka', 2], ['dziewczynka', 1]].concat(standing ? [['biznesmen', 2], ['spacer', 2], ['chlopak', 2]] : []).filter(([k]) => HUM[k] || RIG[k]);
   let r = Math.random() * pool.reduce((a, [, w]) => a + w, 0), k = pool[0][0]; for (const [kk, w] of pool) { if ((r -= w) <= 0) { k = kk; break; } }
   if (RIG[k]) return rigNPC(k, who);
@@ -3527,7 +3671,14 @@ function prepIntro() {
     const inner = new THREE.PointLight(0xfff0d8, 6, 6, 2); inner.position.set(0, 2.9, 0.35); grp.add(inner);
   }
   I.lysy = actor(scene, 'reggie');
-  I.kumple = [actor(scene, 'man', 0xd8dce4, 0.82), actor(scene, 'man', 0xe8d8c0, 0.8)];
+  I.kumple = [actor(scene, 'man', null, 0.86, { look: teenLook(0xd8dce4) }), actor(scene, 'man', null, 0.84, { look: teenLook(0x2a2a30) })];
+  // nastolatki pod Zabka (jeden na zaparkowanym KuKiRunie, jeden z energetykiem, jeden z telefonem) i przechodnie
+  I.teens = [0x1a1a1e, 0xd83a2a, 0x2a6ad8].map((c, i) => { const a = actor(scene, 'man', null, 0.86 + i * 0.02, { look: teenLook(c) }); if (i !== 1) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.08, 14), std({ color: i ? 0xf2f2f2 : 0x111111, roughness: 0.6 })); cap.position.set(0, 1.74, 0); a.model.add(cap); } return a; });
+  { const can = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), std({ color: 0x20c040, metalness: 0.6, roughness: 0.3 })); addProp(I.teens[1], 'handR', can, 0, -0.08, -0.03);
+    const ph = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.012, 0.15), std({ color: 0x111111, emissive: 0x80b0ff, emissiveIntensity: 1.6 })); addProp(I.teens[2], 'handR', ph, 0, -0.08, -0.04);
+    const k = kukiMesh(0xf07a10); scene.add(k.g); INTRO.props.push([k.g, scene]); I.teenKuki = k.g; }
+  I.crowd = [0, 1, 2, 3, 4].map(i => actor(scene, i % 2 ? 'man' : (HUM.larisa && i === 2 ? 'larisa' : 'woman'), null, 1, { look: randomLook(i % 2 ? 'man' : 'woman') }));
+  for (const w of I.crowd) w.cur = 'Walk';
   I.dziadek = actor(scene, 'man', 0x9a7a5a, 0.97, { grey: true });
   // bruk przed sklepem
   const cobT = PH.cobblestone_floor_05.d.clone(), cobN = PH.cobblestone_floor_05.n.clone(); for (const t of [cobT, cobN]) { t.repeat.set(9, 3); t.needsUpdate = true; }
@@ -3540,6 +3691,7 @@ function prepIntro() {
   I.faller = actor(scene, 'reggie');
   // ---- tramwaj (scena 3) ----
   I.tram = findTram(30, 700, 120);
+  { const [ax, az] = lonlat(52.24745, 21.01455), [bx, bz] = lonlat(52.24690, 21.01470), L = Math.hypot(bx - ax, bz - az); I.tram = { cx: ax, cz: az, dx: (bx - ax) / L, dz: (bz - az) / L, y: terrainY(ax, az), side: -1, stare: true }; }
   if (I.tram) {
     if (tramTemplate) { I.tramObj = tramTemplate.clone(); scene.add(I.tramObj); I.props.push([I.tramObj, scene]); } else I.tramObj = buildTrain(0xd01c1c, 0xb01414, 3, 10, 0xe8e8e8);
     I.rider1 = actor(scene, 'man', null, 0.9, { look: teenLook(0x1a1a1e) }); I.rider2 = actor(scene, 'man', null, 0.88, { look: teenLook(0xd83a2a) }); { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.08, 14), std({ color: 0xf2f2f2, roughness: 0.6 })); cap.position.set(0, 1.74, 0); I.rider2.model.add(cap); const v = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.015, 0.11), std({ color: 0xf2f2f2 })); v.position.set(0, 1.71, 0.12); I.rider2.model.add(v); }
@@ -3704,6 +3856,17 @@ function updateIntro(dt) {
   introScene = scene;
   const sh = I.shop, cam = V3(0, 0, 0), look = V3(0, 0, 0);
   const at = (d, side, h) => V3(sh.mx + sh.nx * d + sh.ex * side, sh.y + h, sh.mz + sh.nz * d + sh.ez * side);
+  // ekipa nastolatkow i przechodnie przed Zabka (sceny 0, 2, 7)
+  if (k === 0 || k === 2 || k === 7) {
+    const T0 = at(1.5, -8.6, 0), T1 = at(2.3, -9.5, 0), T2 = at(1.3, -10.4, 0), Kp = at(1.6, -8.8, 0), mid = at(1.9, -9.5, 0);
+    I.teenKuki.visible = true; I.teenKuki.position.set(Kp.x, Kp.y, Kp.z); I.teenKuki.rotation.y = headingOf(sh.ex, sh.ez);
+    place(I.teens[0], T0.x, T0.y + 0.3, T0.z, mid.x, mid.z); place(I.teens[1], T1.x, T1.y, T1.z, mid.x, mid.z); place(I.teens[2], T2.x, T2.y, T2.z, mid.x, mid.z);
+    const lol = Math.max(0, Math.sin(t * 2.5)) * Math.sin(t * 15) * 0.07;
+    pose(I.teens[0], { ...POSES.sit(I.teens[0].human, 0.05), legR: [1.2, 0, 0.2], legL: [1.0, 0, 0.25], knR: 1.0, knL: 1.3, armR: [0.5, 0, 0.1], elR: [0.8, 0, 0], head: [0.1 + lol, 0.3 * Math.sin(t * 0.7), 0], spine: [0.1 + lol, 0, 0] });
+    const sip = clamp(Math.sin(t * 1.3) * 2 - 1, 0, 1); pose(I.teens[1], { ...lookAround(t + 3), armR: [0.5 + 1.0 * sip, 0, 0.2], elR: [1.4 + 0.8 * sip, 0, 0], head: [-0.4 * sip, 0, 0] });
+    pose(I.teens[2], { ...lookAround(t + 6), armR: [0.75, 0, 0.1], elR: [1.5, 0, 0], armL: [0.6, 0, 0.1], elL: [1.3, 0, 0], head: [0.5 - lol, 0, 0], spine: [0.12 + lol, 0, 0] });
+    I.crowd.forEach((w, i) => { const dir = i % 2 ? 1 : -1, sd = (((t * 1.3 + i * 5.3) % 26) - 13) * dir, P = at(1.0 + (i % 3) * 0.45, sd, 0); place(w, P.x, P.y, P.z, P.x + sh.ex * dir, P.z + sh.ez * dir); });
+  } else if (I.teenKuki) I.teenKuki.visible = false;
   for (const a of I.actors) { a.root.rotation.x = 0; a.root.rotation.z = 0; a.root.scale.setScalar(a === I.faller ? 9 : a.root.scale.x); }
   if (k === 0) {                                     // noc, bruk, Reggie przed Zabka
     const L = at(2.4, 0, 0); place(I.lysy, L.x, L.y, L.z, L.x + sh.nx, L.z + sh.nz);
@@ -3741,10 +3904,11 @@ function updateIntro(dt) {
     const palm = { armR: [1.3, 0, -0.38], elR: [2.25, 0, 0], head: [0.32, 0, 0.05 * Math.sin(t * 3)], spine: [0.1, 0, 0], armL: [0.05, 0, 0.1] };
     pose(I.lysy, t < 11.3 ? lerpPose(lookAround(t), palm, fp) : lerpPose(flail, clutch, hurt));
     // przechodnie w tle (przy torach)
+    I.crowd.forEach((w, i) => { const dir = i % 2 ? 1 : -1, d = (((t * 1.2 + i * 6.1) % 30) - 15) * dir, lat = 8 + i * 1.3, x = C.x - pxn * lat + T.dx * d, z = C.z - pzn * lat + T.dz * d; place(w, x, terrainY(x, z), z, x + T.dx * dir, z + T.dz * dir); });
     I.walkers.forEach((w, i) => { if (i === 0) { const x = C.x - pxn * 1.2 + T.dx * 4.8, z = C.z - pzn * 1.2 + T.dz * 4.8; place(w, x, T.y, z, x - pxn, z - pzn); return; } const d = -14 + ((t - 8.33) * 1.35 + i * 7) % 28 * (i % 2 ? -1 : 1) + (i % 2 ? 14 : 0), lat = 5.6 + i * 0.7, dir = i % 2 ? -1 : 1;
       const x = C.x - pxn * lat + T.dx * d, z = C.z - pzn * lat + T.dz * d; place(w, x, T.y, z, x + T.dx * dir, z + T.dz * dir); });
     const tr = I.tramObj, s2 = -60 + 120 * u;
-    tr.visible = true; tr.position.set(T.cx + T.dx * s2, T.y + 0.1, T.cz + T.dz * s2); tr.rotation.y = headingOf(-T.dx, -T.dz);
+    tr.visible = !T.stare; tr.position.set(T.cx + T.dx * s2, T.y + 0.1, T.cz + T.dz * s2); tr.rotation.y = headingOf(-T.dx, -T.dz);
     for (const [r, sc, t0, lat, v] of [[I.rider1, I.sc1, 11.3, 3.05, 7.5], [I.rider2, I.sc2, 12.4, 3.0, 6.5]]) {
       const d = (t - t0) * v; if (Math.abs(d) > 30) { sc.visible = false; continue; }
       const x = C.x - pxn * lat + T.dx * d, z = C.z - pzn * lat + T.dz * d;
@@ -4271,15 +4435,34 @@ function randomPairNPC() { const k = pick(['man', 'man', 'woman', 'larisa', 'suk
 
 // (7) dresiarze pod blokiem, (15) kibice, (19) turysci, (21) kolejka nocna
 function dresPool() {
-  return poolAdd('dres', () => [0, 1, 2].map(i => { const m = mkH('man', [0x3a3a44, 0xd8d8de, 0x2a3a6a][i]); hat(m, [0x111111, 0xffffff, 0x1a1a1a][i]); m.name = 'Dresiarz'; m.tough = true; m.dmg = 9; return m; }), P => {
+  return poolAdd('dres', () => [0, 1, 2].map(i => { const m = npcFromType('gangsterzy', { heading: 0, state: 'idle', timer: 0, hits: 0 }, ['dres_bialy', 'dres_czarny', 'szef_osiedla'][i]) || (() => { const q = mkH('man', [0x3a3a44, 0xd8d8de, 0x2a3a6a][i]); hat(q, [0x111111, 0xffffff, 0x1a1a1a][i]); return q; })(); m.name = m.name || 'Dresiarz'; m.tough = true; m.dmg = 9; return m; }), P => {
     const b = benchNear(60, 170); if (!b) return false; P.x = b.x; P.z = b.z; P.mood = 0;
     const B = P.members[0].prop || (P.members[0].prop = benchMesh(), scene.add(P.members[0].prop), P.members[0].prop); B.position.set(b.x, surfaceY(b.x, b.z), b.z); B.rotation.y = b.h;
     const r = [Math.cos(b.h), -Math.sin(b.h)], f = fwd(b.h);
     P.members.forEach((m, i) => { if (i < 2) { placeAt(m, b.x + r[0] * (i ? 0.4 : -0.4), b.z + r[1] * (i ? 0.4 : -0.4), b.h); m.poseOver = h => POSES.sit(h); m.state = 'seat'; } else { placeAt(m, b.x + f.x * 1.3, b.z + f.z * 1.3, b.h + Math.PI); m.poseOver = null; } m.panicky = false; m.onHit = () => { groupAggro(P); }; });
   }, (P, dt) => {
     const pp = playerPos(), d = Math.hypot(P.x - pp.x, P.z - pp.z);
-    if (d < 9 && !player.car && P.members.every(m => m.state === 'idle')) { say('Dresiarz', pick(['Ej, łysy, masz dwa złote?', 'Ty, co się patrzysz? Masz jakiś problem?', 'Z jakiej dzielnicy jesteś, co?', 'Dawaj fajkę albo spadaj.', 'Ładne buty. Szkoda by było, jakby się pobrudziły.']), 10); P.mood += dt; if (P.mood > 9) { P.mood = 0; if (Math.random() < 0.35) { say('Dresiarz', 'Dobra, panowie, bierzemy go!'); groupAggro(P); } } }
+    if (d < 9 && !player.car && P.members.every(m => m.state === 'idle' || m.state === 'seat')) { const sp = pick(P.members); say(sp.name || 'Dresiarz', pick(sp.lines && Math.random() < 0.5 ? sp.lines : ['Ej, łysy, masz dwa złote?', 'Ty, co się patrzysz? Masz jakiś problem?', 'Z jakiej dzielnicy jesteś, co?', 'Dawaj fajkę albo spadaj.', 'Ładne buty. Szkoda by było, jakby się pobrudziły.']), 10); P.mood += dt; if (P.mood > 9) { P.mood = 0; if (Math.random() < 0.35) { say('Dresiarz', 'Dobra, panowie, bierzemy go!'); groupAggro(P); } } }
   }, 220);
+}
+// mafia: boss z gorylami przy czarnej limuzynie pod sklepem
+function mafiaPool() {
+  return poolAdd('mafia', () => ['boss', 'goryl', 'goryl', 'ksiegowy'].map(id => { const m = npcFromType('mafia', { heading: 0, state: 'idle', timer: 0, hits: 0 }, id) || mkH('man', 0x111114); m.name = m.name || 'Mafia'; m.tough = true; m.dmg = 14; m.panicky = false; return m; }), P => {
+    const pp = playerPos(), s = shopFrontNear(pp.x, pp.z, 70, 200); if (!s) return false;
+    P.x = s.x; P.z = s.z; P.mood = 0; P.warned = false;
+    const dx = s.x - pp.x, dz = s.z - pp.z, h = Math.atan2(dx, dz);
+    if (!P.car) { const b = buildPolishCar(CAR_DEFS.passat, 0x0a0a0c); P.car = b.g; P.car.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(P.car); P.members[0].prop = P.car; }
+    const f = fwd(h), r = [Math.cos(h), -Math.sin(h)];
+    const cx = s.x - f.x * 3.2 + r[0] * 2.2, cz = s.z - f.z * 3.2 + r[1] * 2.2; P.car.position.set(cx, surfaceY(cx, cz), cz); P.car.rotation.y = h + Math.PI / 2; P.car.visible = true;
+    P.members.forEach((m, i) => { const a = i / 4 * 6.28; placeAt(m, s.x - f.x * 1.2 + Math.cos(a) * 1.1, s.z - f.z * 1.2 + Math.sin(a) * 1.1, h + Math.PI + (i - 1.5) * 0.4); m.poseOver = i === 3 ? (hh => POSES.phone(hh)) : null; m.state = 'idle'; m.onHit = () => groupAggro(P); });
+  }, (P, dt) => {
+    const k = P.members[3]; if (k.state === 'idle' && !k.poseOver) k.poseOver = hh => POSES.phone(hh);
+    const pp = playerPos(), d = Math.hypot(P.x - pp.x, P.z - pp.z), boss = P.members[0];
+    if (d < 8 && !player.car && boss.state === 'idle') {
+      if (!P.warned) { P.warned = true; say(boss.name, pick(boss.lines || ['Czego tu szukasz?'])); }
+      P.mood += dt; if (P.mood > 6) { P.mood = 0; const g = P.members[1]; say(g.name, pick(g.lines || ['Spadaj.'])); if (Math.random() < 0.15) { say(boss.name, 'Panowie, wytłumaczcie koledze, gdzie jest jego miejsce.'); groupAggro(P); } }
+    } else if (d > 20) P.warned = false;
+  }, 240);
 }
 function kibicePool() {
   return poolAdd('kibice', () => [0, 1, 2, 3, 4].map(i => { const m = mkH('man', [0x2a5a2a, 0xe0e0e0, 0x202020, 0x8a1010, 0x2a5a2a][i]); scarf(m, 0x1a7a2a, 0xffffff); m.name = 'Kibic'; m.tough = true; m.dmg = 8; return m; }), P => {
@@ -4437,13 +4620,14 @@ function copTalk(cop) {
   ], cop.root);
 }
 function dressPed(pd) {
+  if (pd.fromType) { if (pd.typ === 'kurier') pd.prof = 'courier'; else if (pd.typ === 'budowlaniec') pd.prof = 'builder'; else if (pd.typ === 'ochroniarz') pd.prof = 'guard'; return; }
   const r = Math.random();
   if (r < 0.1) { pd.prof = 'courier'; addProp(pd, 'chest', box3(0.42, 0.3, 0.32, 0xc89a5a), 0, -0.1, -0.38); }
   else if (r < 0.18) { pd.prof = 'builder'; helmet(pd); }
   else if (r < 0.22) { pd.prof = 'guard'; hat(pd, 0x111111); }
 }
 function makeCop() {
-  const pd = mkH('man', 0x34406a); hat(pd, 0x1a2244); pd.isCop = true; pd.name = 'Policjant'; Object.assign(pd, { ag: {} }); scene.add(pd.root); placePed(pd, 40, 150); peds.push(pd); return pd;
+  const pd = npcFromType('policja', { heading: 0, state: 'idle', timer: 0, hits: 0 }) || (() => { const p = mkH('man', 0x34406a); hat(p, 0x1a2244); p.name = 'Policjant'; return p; })(); pd.isCop = true; Object.assign(pd, { ag: {} }); scene.add(pd.root); placePed(pd, 40, 150); peds.push(pd); return pd;
 }
 
 // (3) zadania od przechodniow
@@ -4646,7 +4830,7 @@ function buildStare() {
   { const R = 230, st = 6, C = S.rynek, mat = new THREE.MeshStandardMaterial({ map: PH.cobblestone_floor_05.d.clone(), normalMap: PH.cobblestone_floor_05.n, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
     mat.map.wrapS = mat.map.wrapT = THREE.RepeatWrapping; mat.map.needsUpdate = true;
     const pos = [], uv = [], idx = [], N = Math.ceil(2 * R / st) + 1, id = new Int32Array(N * N).fill(-1);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = C[0] - R + i * st, z = C[1] - R + j * st; if (Math.hypot(x - C[0], z - C[1]) > R || waterAt(x, z)) continue; id[j * N + i] = pos.length / 3; pos.push(x, terrainY(x, z) + 0.14, z); uv.push(x / 3, z / 3); }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = C[0] - R + i * st, z = C[1] - R + j * st; if (Math.hypot(x - C[0], z - C[1]) > R || waterAt(x, z)) continue; id[j * N + i] = pos.length / 3; pos.push(x, terrainY(x, z) + 0.3, z); uv.push(x / 3, z / 3); }
     for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const a = id[j * N + i], b = id[j * N + i + 1], c = id[(j + 1) * N + i], d = id[(j + 1) * N + i + 1]; if (a < 0 || b < 0 || c < 0 || d < 0) continue; idx.push(a, c, b, b, c, d); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(m);
@@ -5656,7 +5840,7 @@ function extInit() {
   for (let i = 0; i < (MOBILE ? 1 : 3); i++) pairPool(false);
   for (let i = 0; i < (MOBILE ? 2 : 4); i++) osiedlePool();
   for (let i = 0; i < (MOBILE ? 1 : 3); i++) kukiPool();
-  pairPool(true); dresPool(); kibicePool(); turysciPool(); queuePool(); buskerPool(); beggarPool(); flyerPool();
+  pairPool(true); dresPool(); mafiaPool(); kibicePool(); turysciPool(); queuePool(); buskerPool(); beggarPool(); flyerPool();
   for (let i = 0; i < (MOBILE ? 2 : 4); i++) cyclistPool();
   for (let i = 0; i < 2; i++) makeCop();
   for (const c of cars) if (c.kind === 'traffic' && Math.random() < 0.12) taxiSign(c);
@@ -5837,7 +6021,7 @@ addEventListener('keydown', e => {
 // ================= start =================
 function lonlat(lat, lon) { const [la0, lo0] = MAP.origin; return [(lon - lo0) * Math.cos(la0 * Math.PI / 180) * 111320, -(lat - la0) * 110540]; }
 async function init() {
-  const models = Promise.all([loadGLB('models/ferrari.glb').then(g => g.scene), loadHumans(), loadRigs(), loadGLB('models/salon.glb').then(g => { salonTemplate = g.scene; }).catch(() => { }), loadGLB('models/tramwaj.glb').then(g => { tramTemplate = g.scene; tramTemplate.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); }).catch(() => { })]);
+  const models = Promise.all([loadGLB('models/ferrari.glb').then(g => g.scene), loadHumans(), loadRigs(), loadNpcTypes(), (PROPS_LOAD = loadPropModels()), loadGLB('models/salon.glb').then(g => { salonTemplate = g.scene; }).catch(() => { }), loadGLB('models/tramwaj.glb').then(g => { tramTemplate = g.scene; tramTemplate.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); }).catch(() => { })]);
   if (!MOBILE) loadGLB('models/concept.glb').then(gl => {
     const sc = gl.scene; sc.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(sc), c = box.getCenter(new THREE.Vector3());
@@ -5849,7 +6033,7 @@ async function init() {
   // start: Rondo Dmowskiego, przy Palacu Kultury
   const [sx, sz] = lonlat(52.2302, 21.0117); START = [sx, sz];
   setLoad('Przygotowanie terenu...'); await frame();
-  prepareWorld(); outerTerrain(); buildMinimap(); buildLamps(); buildLOD();
+  await PROPS_LOAD; prepareWorld(); outerTerrain(); buildMinimap(); buildLamps(); buildProps(); buildLOD();
   let t0 = performance.now(), total = jobs.length, n;
   while ((n = nextJob(sx, sz)) && n[1] < (MOBILE ? 600 : 900)) {
     runJob(n[0]);
@@ -5990,7 +6174,7 @@ function step(dt) {
   WATER_U.uTime.value = t; WATER_U.uRain.value = (WX.cur === 'rain' || WX.cur === 'storm') ? WX.k : 0; updateWakes(dt);
 
   if (player.car && Math.abs(player.car.speed) < 2) { jamT += dt; if (jamT > 7) { say('Łysy', pick(D.KORKI), 40); jamT = 0; } } else jamT = 0;
-  if (!player.car) for (const pd of peds) if (pd.state === 'walk' && dist2(pd.root.position, player.obj.position) < 4) { say('Przechodzień', pick(D.PRZECHODNIE), 15); break; }
+  if (!player.car) for (const pd of peds) if (pd.state === 'walk' && dist2(pd.root.position, player.obj.position) < 4) { say(pd.lines ? pd.name : 'Przechodzień', pick(pd.lines && Math.random() < 0.7 ? pd.lines : D.PRZECHODNIE), 15); break; }
   updateSubs(dt); updateRadio(dt);
 
   $('money').textContent = money.toLocaleString('pl-PL') + ' zł';
@@ -6003,6 +6187,7 @@ function step(dt) {
 
   updateDayNight(dt); updateLOD(dt); updateWeather(dt); if (flashT2 > 0) { flashT2 -= dt; hemi.intensity += 5; }
   if (INTRO) updateIntro(dt); else if (!extCamera(dt)) gameCamera(dt);
+  if (window.__cam) { const c = window.__cam; camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); }   // kamera do testow/zrzutow
   drawMinimap();
   if (INTRO && introScene && introScene !== scene) { if (INTRO.salonOn) { introScene.environment = scene.environment; introScene.background = SKYTEX.night || null; } renderer.render(introScene, camera); }
   else if (window.__norender) { } else if (composer) composer.render(); else renderer.render(scene, camera);
@@ -6012,7 +6197,7 @@ function step(dt) {
 init().catch(e => { setLoad('Błąd ładowania: ' + e.message); console.error(e); });
 
 // do debugowania w konsoli przegladarki
-window.gta = { player, cars, peds, trams, keys, radioState() { const A = RADIO.audio; return { st: STATIONS[RADIO.st].id, src: (A.src || '').split('/').pop(), paused: A.paused, t: +A.currentTime.toFixed(1), vol: +A.volume.toFixed(2) }; }, hasShopDbg: hasShop, enterB(bi) { enterBuilding(bi, EDGEB.indexOf(bi)); }, shopVisit(name) { for (const bi of SHOPB.keys()) if (hasShop(bi) && shopSignOf(bi).name === name) { enterBuilding(bi, EDGEB.indexOf(bi)); return bi; } return -1; }, shopLook(name) { for (const p of SHOPS.p) if (p.e !== undefined && SHOPS.signs[p[2]][0] === name && hasShop(EDGEB[p.e])) { const id = p.e, ax = EDGES[id * 4], az = EDGES[id * 4 + 1], bx = EDGES[id * 4 + 2], bz = EDGES[id * 4 + 3], l = Math.hypot(bx - ax, bz - az); let nx = (bz - az) / l, nz = -(bx - ax) / l; const cx = p[0] / 10, cz = p[1] / 10; if (pipBuilding(EDGEB[id], cx + nx * 2, cz + nz * 2)) { nx = -nx; nz = -nz; } const y = terrainY(cx + nx * 8, cz + nz * 8); return [[cx + nx * 9 + (bx - ax) / l * 3, y + 2.2, cz + nz * 9 + (bz - az) / l * 3], [cx, y + 3, cz]]; } return null; }, sim(n, dt = 0.05) { window.__norender = true; try { for (let i = 0; i < n; i++) step(dt); } finally { window.__norender = false; } }, get money() { return money; }, get MIS() { return MIS; }, get MAP() { return MAP; }, get EDGES() { return EDGES; }, get EDGEB() { return EDGEB; }, enterExit, action, get komis() { return KOMIS; }, get inside() { return inside; }, get mis() { return MIS; }, get intro() { return INTRO; }, endIntro, introPrepare() { renderer.setAnimationLoop(null); { let n; while ((n = nextJob(SPAWN.x, SPAWN.z)) && n[1] < 1500) runJob(n[0]); if (n) jobs.push(n[0]); } if (INTRO) endIntro(); document.body.classList.add('recording'); startIntro(true); }, introFrame, startLoop() { renderer.setAnimationLoop(loop); }, blips: MBLIP, get talk() { return talk; }, addMoney, forceInterior(type) { const bi = MAP.b.findIndex((b, i) => interiorType(i) === type && EDGEB.indexOf(i) >= 0); enterBuilding(bi, EDGEB.indexOf(bi)); }, exitBuilding, addStars, CAR, PED, camera, get stars() { return stars; }, setCam(y) { camYaw = y; }, setTime(h) { tod = h; }, get exposure() { return exposure; } };
+window.gta = { player, cars, peds, trams, keys, ll(lat, lon) { const [x, z] = lonlat(lat, lon); return [x, terrainY(x, z), z]; }, radioState() { const A = RADIO.audio; return { st: STATIONS[RADIO.st].id, src: (A.src || '').split('/').pop(), paused: A.paused, t: +A.currentTime.toFixed(1), vol: +A.volume.toFixed(2) }; }, hasShopDbg: hasShop, enterB(bi) { enterBuilding(bi, EDGEB.indexOf(bi)); }, shopVisit(name) { for (const bi of SHOPB.keys()) if (hasShop(bi) && shopSignOf(bi).name === name) { enterBuilding(bi, EDGEB.indexOf(bi)); return bi; } return -1; }, shopLook(name) { for (const p of SHOPS.p) if (p.e !== undefined && SHOPS.signs[p[2]][0] === name && hasShop(EDGEB[p.e])) { const id = p.e, ax = EDGES[id * 4], az = EDGES[id * 4 + 1], bx = EDGES[id * 4 + 2], bz = EDGES[id * 4 + 3], l = Math.hypot(bx - ax, bz - az); let nx = (bz - az) / l, nz = -(bx - ax) / l; const cx = p[0] / 10, cz = p[1] / 10; if (pipBuilding(EDGEB[id], cx + nx * 2, cz + nz * 2)) { nx = -nx; nz = -nz; } const y = terrainY(cx + nx * 8, cz + nz * 8); return [[cx + nx * 9 + (bx - ax) / l * 3, y + 2.2, cz + nz * 9 + (bz - az) / l * 3], [cx, y + 3, cz]]; } return null; }, sim(n, dt = 0.05) { window.__norender = true; try { for (let i = 0; i < n; i++) step(dt); } finally { window.__norender = false; } }, get money() { return money; }, get MIS() { return MIS; }, get MAP() { return MAP; }, get EDGES() { return EDGES; }, get EDGEB() { return EDGEB; }, enterExit, action, get komis() { return KOMIS; }, get inside() { return inside; }, get mis() { return MIS; }, get intro() { return INTRO; }, endIntro, introPrepare() { renderer.setAnimationLoop(null); { let n; while ((n = nextJob(SPAWN.x, SPAWN.z)) && n[1] < 1500) runJob(n[0]); if (n) jobs.push(n[0]); } { const [ox, oz] = stareXZ().kolumna; let n; while ((n = nextJob(ox, oz)) && n[1] < 500) runJob(n[0]); if (n) jobs.push(n[0]); } if (INTRO) endIntro(); document.body.classList.add('recording'); startIntro(true); }, introFrame, startLoop() { renderer.setAnimationLoop(loop); }, blips: MBLIP, get talk() { return talk; }, addMoney, forceInterior(type) { const bi = MAP.b.findIndex((b, i) => interiorType(i) === type && EDGEB.indexOf(i) >= 0); enterBuilding(bi, EDGEB.indexOf(bi)); }, exitBuilding, addStars, CAR, PED, camera, get stars() { return stars; }, setCam(y) { camYaw = y; }, setTime(h) { tod = h; }, get exposure() { return exposure; } };
 
 // pamiec podreczna (szybsze kolejne uruchomienia)
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });

@@ -1,0 +1,140 @@
+[
+ {
+  "id": "dab",
+  "plik": "models/rosliny/dab.glb",
+  "opis": "Dąb szypułkowy — szeroka, gęsta korona",
+  "trojkaty": 718
+ },
+ {
+  "id": "klon",
+  "plik": "models/rosliny/klon.glb",
+  "opis": "Klon pospolity — okrągła korona (jesienią pomarańczowy)",
+  "trojkaty": 628
+ },
+ {
+  "id": "lipa",
+  "plik": "models/rosliny/lipa.glb",
+  "opis": "Lipa drobnolistna — wysoka, jajowata korona, typowa przy ulicach",
+  "trojkaty": 588
+ },
+ {
+  "id": "kasztanowiec",
+  "plik": "models/rosliny/kasztanowiec.glb",
+  "opis": "Kasztanowiec — duża korona z białymi kwiatami",
+  "trojkaty": 1788
+ },
+ {
+  "id": "brzoza",
+  "plik": "models/rosliny/brzoza.glb",
+  "opis": "Brzoza — biały pień w czarne paski, lekka korona",
+  "trojkaty": 606
+ },
+ {
+  "id": "sosna",
+  "plik": "models/rosliny/sosna.glb",
+  "opis": "Sosna — wysoki rudawy pień, płaska korona u góry",
+  "trojkaty": 508
+ },
+ {
+  "id": "swierk",
+  "plik": "models/rosliny/swierk.glb",
+  "opis": "Świerk — stożkowy, ciemnozielony",
+  "trojkaty": 244
+ },
+ {
+  "id": "topola",
+  "plik": "models/rosliny/topola.glb",
+  "opis": "Topola włoska — wąska i bardzo wysoka",
+  "trojkaty": 188
+ },
+ {
+  "id": "wierzba_placzaca",
+  "plik": "models/rosliny/wierzba_placzaca.glb",
+  "opis": "Wierzba płacząca — zwisające gałęzie, nad wodą i w parkach",
+  "trojkaty": 716
+ },
+ {
+  "id": "jarzab",
+  "plik": "models/rosliny/jarzab.glb",
+  "opis": "Jarzębina — mała korona z czerwonymi owocami",
+  "trojkaty": 1948
+ },
+ {
+  "id": "wisnia",
+  "plik": "models/rosliny/wisnia.glb",
+  "opis": "Wiśnia ozdobna — różowe kwiaty",
+  "trojkaty": 628
+ },
+ {
+  "id": "zywoplot",
+  "plik": "models/rosliny/zywoplot.glb",
+  "opis": "Żywopłot z ligustru — prostokątny, przycięty",
+  "trojkaty": 60
+ },
+ {
+  "id": "krzew_okragly",
+  "plik": "models/rosliny/krzew_okragly.glb",
+  "opis": "Bukszpan — kulisty, przycięty krzew",
+  "trojkaty": 80
+ },
+ {
+  "id": "bez",
+  "plik": "models/rosliny/bez.glb",
+  "opis": "Bez lilak — krzew z fioletowymi kiśćmi",
+  "trojkaty": 1760
+ },
+ {
+  "id": "jalowiec",
+  "plik": "models/rosliny/jalowiec.glb",
+  "opis": "Jałowiec — wąski, stożkowy krzew iglasty",
+  "trojkaty": 80
+ },
+ {
+  "id": "tulipany",
+  "plik": "models/rosliny/tulipany.glb",
+  "opis": "Rabata tulipanów — czerwone i żółte",
+  "trojkaty": 2652
+ },
+ {
+  "id": "roze",
+  "plik": "models/rosliny/roze.glb",
+  "opis": "Krzew róż — czerwone kwiaty",
+  "trojkaty": 1200
+ },
+ {
+  "id": "sloneczniki",
+  "plik": "models/rosliny/sloneczniki.glb",
+  "opis": "Słoneczniki — wysokie, żółte",
+  "trojkaty": 460
+ },
+ {
+  "id": "bratki",
+  "plik": "models/rosliny/bratki.glb",
+  "opis": "Bratki w skrzynce — kolorowe, nisko",
+  "trojkaty": 1292
+ },
+ {
+  "id": "trawa_ozdobna",
+  "plik": "models/rosliny/trawa_ozdobna.glb",
+  "opis": "Trawa ozdobna (miskant) — pęk wysokich źdźbeł",
+  "trojkaty": 132
+ },
+ {
+  "id": "paproc",
+  "plik": "models/rosliny/paproc.glb",
+  "opis": "Paproć — w cienistych miejscach parku",
+  "trojkaty": 108
+ },
+ {
+  "id": "donica_kwiaty",
+  "plik": "models/rosliny/donica_kwiaty.glb",
+  "opis": "Betonowa donica miejska z kwiatami",
+  "trojkaty": 1464
+ },
+ {
+  "id": "trzcina",
+  "plik": "models/rosliny/trzcina.glb",
+  "opis": "Trzcina — przy wodzie, nad Wisłą",
+  "trojkaty": 380
+ }
+]

@@ -1,0 +1,46 @@
+{
+ "kategoria": "studenci",
+ "nazwa": "Studenci",
+ "opis": "Młodzi z uczelni, ze słuchawkami i plecakami",
+ "typy": [
+  {
+   "id": "student",
+   "nazwa": "Student z plecakiem",
+   "model": "man",
+   "koszula": "losowy",
+   "spodnie": "#2a3a5a",
+   "buty": "#ffffff",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "plecak"
+   ],
+   "teksty": [
+    "Sesja mnie zabije.",
+    "Masz notatki z wczoraj?"
+   ],
+   "waga": 2
+  },
+  {
+   "id": "studentka",
+   "nazwa": "Studentka",
+   "model": "larisa",
+   "koszula": "losowy",
+   "spodnie": "losowy",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "torba"
+   ],
+   "teksty": [
+    "Idę na kawę przed wykładem."
+   ],
+   "waga": 2
+  }
+ ]
+}

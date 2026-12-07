@@ -1,0 +1,76 @@
+{
+ "kategoria": "mafia",
+ "nazwa": "Mafia",
+ "opis": "Ludzie z „firmy” — czarne garnitury, ciemne okulary, czarne auta",
+ "typy": [
+  {
+   "id": "boss",
+   "nazwa": "Boss „Don Zbigniew”",
+   "model": "man",
+   "koszula": "#111114",
+   "spodnie": "#111114",
+   "buty": "#111111",
+   "wlosy": "#3a3a3a",
+   "broda": 0.3,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "okulary",
+    "lancuch"
+   ],
+   "teksty": [
+    "Ty jesteś ten łysy z telewizji? Interesujące...",
+    "W tym mieście nic się nie dzieje bez mojej zgody."
+   ],
+   "waga": 1,
+   "sylwetka": [
+    1.2,
+    1.0
+   ]
+  },
+  {
+   "id": "goryl",
+   "nazwa": "Goryl bossa",
+   "model": "man",
+   "koszula": "#1a1a1e",
+   "spodnie": "#1a1a1e",
+   "buty": "#111111",
+   "wlosy": "#111111",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "okulary"
+   ],
+   "teksty": [
+    "Odsuń się od szefa.",
+    "Masz jakiś problem, kolego?"
+   ],
+   "waga": 3,
+   "sylwetka": [
+    1.25,
+    1.04
+   ]
+  },
+  {
+   "id": "ksiegowy",
+   "nazwa": "Księgowy mafii",
+   "model": "man",
+   "koszula": "#3a3a44",
+   "spodnie": "#2a2a2a",
+   "buty": "losowy",
+   "wlosy": "#5a4a3a",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "okulary",
+    "teczka"
+   ],
+   "teksty": [
+    "Liczby się muszą zgadzać. Zawsze."
+   ],
+   "waga": 1
+  }
+ ]
+}

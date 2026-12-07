@@ -1,0 +1,71 @@
+{
+ "kategoria": "gangsterzy",
+ "nazwa": "Gangsterzy",
+ "opis": "Dresy z osiedla, ekipa spod bloku",
+ "typy": [
+  {
+   "id": "dres_bialy",
+   "nazwa": "Dres w białym dresie",
+   "model": "man",
+   "koszula": "#e8e8ec",
+   "spodnie": "#e8e8ec",
+   "buty": "#ffffff",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "czapka",
+    "lancuch"
+   ],
+   "teksty": [
+    "Ej, łysy, masz dwa złote?",
+    "Z jakiej dzielnicy jesteś?"
+   ],
+   "waga": 2
+  },
+  {
+   "id": "dres_czarny",
+   "nazwa": "Dres w czarnym dresie",
+   "model": "man",
+   "koszula": "#1a1a1e",
+   "spodnie": "#1a1a1e",
+   "buty": "#ffffff",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "kaptur"
+   ],
+   "teksty": [
+    "Co się patrzysz?"
+   ],
+   "waga": 2
+  },
+  {
+   "id": "szef_osiedla",
+   "nazwa": "Szef osiedla",
+   "model": "man",
+   "koszula": "#2a3a6a",
+   "spodnie": "#1a1a1e",
+   "buty": "#ffffff",
+   "wlosy": "losowy",
+   "broda": 0.7,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "lancuch",
+    "okulary"
+   ],
+   "teksty": [
+    "To moje osiedle. Tu się płaci za spokój."
+   ],
+   "waga": 1,
+   "sylwetka": [
+    1.18,
+    1.0
+   ]
+  }
+ ]
+}

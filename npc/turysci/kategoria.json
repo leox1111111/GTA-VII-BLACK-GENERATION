@@ -1,0 +1,47 @@
+{
+ "kategoria": "turysci",
+ "nazwa": "Turyści",
+ "opis": "Turyści z aparatami pod PKiN i na Starówce",
+ "typy": [
+  {
+   "id": "turysta_aparat",
+   "nazwa": "Turysta z aparatem",
+   "model": "man",
+   "koszula": "#e8d0a0",
+   "spodnie": "#4a5a3a",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "kapelusz",
+    "aparat",
+    "plecak"
+   ],
+   "teksty": [
+    "Excuse me, where is Old Town?"
+   ],
+   "waga": 2
+  },
+  {
+   "id": "turystka",
+   "nazwa": "Turystka",
+   "model": "woman",
+   "koszula": "#f0c0c0",
+   "spodnie": "losowy",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "torba"
+   ],
+   "teksty": [
+    "Wow, so beautiful!"
+   ],
+   "waga": 2
+  }
+ ]
+}

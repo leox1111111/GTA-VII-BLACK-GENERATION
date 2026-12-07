@@ -1,0 +1,70 @@
+{
+ "kategoria": "kukiriniarze",
+ "nazwa": "Kukiriniarze",
+ "opis": "Nastolatki na mocnych hulajnogach elektrycznych",
+ "typy": [
+  {
+   "id": "kuki_bluza",
+   "nazwa": "Chłopak w bluzie",
+   "model": "man",
+   "koszula": "#1a1a1e",
+   "spodnie": "#1a2440",
+   "buty": "#f0f0f0",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 0.88,
+   "skora": "losowa",
+   "dodatki": [
+    "czapka"
+   ],
+   "teksty": [
+    "Gang KuKiRuna, z drogi!"
+   ],
+   "waga": 2,
+   "sylwetka": [
+    0.9,
+    1.0
+   ]
+  },
+  {
+   "id": "kuki_czerwony",
+   "nazwa": "Chłopak w czerwonej bluzie",
+   "model": "man",
+   "koszula": "#d83a2a",
+   "spodnie": "#222222",
+   "buty": "#f0f0f0",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 0.87,
+   "skora": "losowa",
+   "dodatki": [
+    "kaptur"
+   ],
+   "teksty": [
+    "Szo za piździk!"
+   ],
+   "waga": 2,
+   "sylwetka": [
+    0.9,
+    1.0
+   ]
+  },
+  {
+   "id": "kuki_dziewczyna",
+   "nazwa": "Dziewczyna na KuKiRunie",
+   "model": "larisa",
+   "koszula": "#c040c0",
+   "spodnie": "losowy",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 0.92,
+   "skora": "losowa",
+   "dodatki": [],
+   "teksty": [
+    "Nagrywaj, nagrywaj!"
+   ],
+   "waga": 1
+  }
+ ]
+}

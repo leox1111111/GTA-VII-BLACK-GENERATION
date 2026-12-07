@@ -1,0 +1,107 @@
+{
+ "kategoria": "glowne_postacie",
+ "nazwa": "Główne postacie",
+ "opis": "Bohaterowie fabuły",
+ "typy": [
+  {
+   "id": "reggie",
+   "nazwa": "Reggie „Łysy” Vance",
+   "model": "reggie",
+   "koszula": "oryginal",
+   "spodnie": "oryginal",
+   "buty": "oryginal",
+   "wlosy": "oryginal",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [],
+   "teksty": [
+    "Siema, San Varsavia."
+   ],
+   "waga": 1
+  },
+  {
+   "id": "bonita",
+   "nazwa": "Bonita (siostra)",
+   "model": "bonita",
+   "koszula": "oryginal",
+   "spodnie": "oryginal",
+   "buty": "oryginal",
+   "wlosy": "oryginal",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [],
+   "teksty": [],
+   "waga": 1
+  },
+  {
+   "id": "mirek",
+   "nazwa": "Mirek (kumpel)",
+   "model": "man",
+   "koszula": "#8a9ab0",
+   "spodnie": "#2a2a34",
+   "buty": "losowy",
+   "wlosy": "#3a2a1a",
+   "broda": 0.3,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "czapka"
+   ],
+   "teksty": [],
+   "waga": 1
+  },
+  {
+   "id": "dziadek_henio",
+   "nazwa": "Dziadek Henio spod Żabci",
+   "model": "man",
+   "koszula": "#9a8a70",
+   "spodnie": "#3a3a3a",
+   "buty": "losowy",
+   "wlosy": "#d8d8d8",
+   "broda": 0.6,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "kapelusz"
+   ],
+   "teksty": [],
+   "waga": 1
+  },
+  {
+   "id": "tata",
+   "nazwa": "Tata (podkoszulek, piwo)",
+   "model": "man",
+   "koszula": "#f2f0ea",
+   "spodnie": "#3a3a46",
+   "buty": "losowy",
+   "wlosy": "#5a4a3a",
+   "broda": 0.6,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [],
+   "teksty": [],
+   "waga": 1,
+   "sylwetka": [
+    1.25,
+    0.96
+   ]
+  },
+  {
+   "id": "mama",
+   "nazwa": "Mama (fartuch)",
+   "model": "sukienka",
+   "koszula": "#3a6aa8",
+   "spodnie": "#6a2a4a",
+   "buty": "losowy",
+   "wlosy": "#8a3a1a",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [],
+   "teksty": [],
+   "waga": 1
+  }
+ ]
+}

@@ -1,0 +1,88 @@
+{
+ "kategoria": "pracownicy",
+ "nazwa": "Pracownicy",
+ "opis": "Kurierzy, budowlańcy, ochroniarze, biznesmeni",
+ "typy": [
+  {
+   "id": "kurier",
+   "nazwa": "Kurier z paczką",
+   "model": "man",
+   "koszula": "#c8a040",
+   "spodnie": "#2a2a2a",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "czapka",
+    "paczka"
+   ],
+   "teksty": [
+    "Paczka do pana? Nie? Szkoda."
+   ],
+   "waga": 2
+  },
+  {
+   "id": "budowlaniec",
+   "nazwa": "Budowlaniec w kasku",
+   "model": "man",
+   "koszula": "#ff8a30",
+   "spodnie": "#3a3a46",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "kask"
+   ],
+   "teksty": [
+    "Fajrant o piętnastej!"
+   ],
+   "waga": 2
+  },
+  {
+   "id": "ochroniarz",
+   "nazwa": "Ochroniarz",
+   "model": "man",
+   "koszula": "#111111",
+   "spodnie": "#111111",
+   "buty": "#111111",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "czapka"
+   ],
+   "teksty": [
+    "Proszę się nie kręcić przy wejściu."
+   ],
+   "waga": 1,
+   "sylwetka": [
+    1.15,
+    1.02
+   ]
+  },
+  {
+   "id": "biznesmen",
+   "nazwa": "Biznesmen z teczką",
+   "model": "man",
+   "koszula": "#2a2a34",
+   "spodnie": "#2a2a34",
+   "buty": "#111111",
+   "wlosy": "#2a1a10",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "teczka"
+   ],
+   "teksty": [
+    "Nie mam czasu, mam call za pięć minut."
+   ],
+   "waga": 2
+  }
+ ]
+}

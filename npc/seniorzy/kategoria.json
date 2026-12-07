@@ -1,0 +1,55 @@
+{
+ "kategoria": "seniorzy",
+ "nazwa": "Seniorzy",
+ "opis": "Emeryci, babcie i dziadkowie",
+ "typy": [
+  {
+   "id": "babcia_moher",
+   "nazwa": "Babcia w moherowym berecie",
+   "model": "woman",
+   "koszula": "#6a3a5a",
+   "spodnie": "#3a3a3a",
+   "buty": "losowy",
+   "wlosy": "#d0d0d0",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "kapelusz",
+    "torba"
+   ],
+   "teksty": [
+    "Za moich czasów to było inaczej!",
+    "Młody człowieku, czapkę załóż!"
+   ],
+   "waga": 3,
+   "sylwetka": [
+    1.1,
+    0.95
+   ]
+  },
+  {
+   "id": "dziadek_z_laska",
+   "nazwa": "Dziadek z gazetą",
+   "model": "man",
+   "koszula": "#5a4a3a",
+   "spodnie": "#3a3a3a",
+   "buty": "losowy",
+   "wlosy": "#d8d8d8",
+   "broda": 0.5,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "kapelusz"
+   ],
+   "teksty": [
+    "Ja to jeszcze Bieruta pamiętam."
+   ],
+   "waga": 2,
+   "sylwetka": [
+    1.05,
+    0.95
+   ]
+  }
+ ]
+}

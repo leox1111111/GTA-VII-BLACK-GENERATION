@@ -1,0 +1,26 @@
+{
+ "kategoria": "kibice",
+ "nazwa": "Kibice",
+ "opis": "Kibice w szalikach, wieczorem",
+ "typy": [
+  {
+   "id": "kibic",
+   "nazwa": "Kibic w szaliku",
+   "model": "man",
+   "koszula": "#2a5a2a",
+   "spodnie": "#222222",
+   "buty": "losowy",
+   "wlosy": "losowy",
+   "broda": 0,
+   "wzrost": 1.0,
+   "skora": "losowa",
+   "dodatki": [
+    "szalik"
+   ],
+   "teksty": [
+    "Lewia, Lewia, Warszawa!"
+   ],
+   "waga": 3
+  }
+ ]
+}
